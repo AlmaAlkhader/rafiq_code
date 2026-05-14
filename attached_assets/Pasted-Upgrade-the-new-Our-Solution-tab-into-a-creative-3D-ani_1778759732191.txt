@@ -1,0 +1,226 @@
+Upgrade the new “Our Solution” tab into a creative 3D animated product-explanation scene.
+
+Important:
+Do NOT change the Live Demo tab.
+Do NOT change microphone logic.
+Do NOT change Firebase logic.
+Do NOT remove Wokwi.
+Do NOT change the real demo flow.
+Only redesign the “Our Solution” tab.
+
+Goal:
+Make the “Our Solution” tab eye-catching, interactive, animated, and 3D-looking while keeping the main idea clear:
+
+Rafiq is an AI-powered physical Arabic pronunciation companion. It sits on the child’s desk, calls the child at a daily time, the child presses a button, Rafiq says an Arabic sound, listens through the microphone, checks pronunciation using AI, reacts with a face, and sends progress to parents.
+
+Use CSS 3D transforms and animations only.
+No external 3D libraries.
+No external UI libraries.
+
+Tab name:
+“Our Solution”
+
+Navigation order:
+The Problem
+Our Solution
+How It Works
+The Toy
+The Circuit
+Live Demo
+Parent App
+
+Design concept:
+Create a 3D “Rafiq world” scene.
+
+Main section:
+A full-screen dark navy scene with a glowing 3D desk/platform in the center.
+
+On the platform, create a 3D-looking Rafiq toy:
+- rounded body
+- small TFT face screen
+- two glowing eyes
+- soft mouth expression
+- LED indicator on top
+- large button on the front/base
+- small microphone hole
+- tiny speaker holes
+- gold glow around it
+- gentle floating animation
+
+The toy should look like a product concept, not a flat card.
+
+Use CSS:
+- transform-style: preserve-3d
+- perspective
+- rotateX / rotateY
+- translateZ
+- box-shadow
+- radial gradients
+- glowing borders
+- floating keyframes
+- pulsing LED keyframes
+
+Add mouse interaction:
+- The 3D toy subtly rotates based on mouse position.
+- On hover, the toy glows more.
+- On clicking different parts of the toy, the explanation changes.
+
+Interactive hotspots on the 3D toy:
+1. LED hotspot:
+   Label: “Daily Call”
+   Explanation:
+   “At the parent-set time, Rafiq lights up and invites the child to practice.”
+
+2. Button hotspot:
+   Label: “Press to Start”
+   Explanation:
+   “The child presses the large button to begin the session.”
+
+3. Speaker hotspot:
+   Label: “Listen”
+   Explanation:
+   “Rafiq plays the Arabic sound clearly through its speaker.”
+
+4. Microphone hotspot:
+   Label: “Repeat”
+   Explanation:
+   “The child repeats the sound naturally into the microphone.”
+
+5. Face screen hotspot:
+   Label: “AI Feedback”
+   Explanation:
+   “Rafiq checks the pronunciation and reacts with a happy or encouraging face.”
+
+6. Parent cloud hotspot:
+   Label: “Parent Progress”
+   Explanation:
+   “Results sync to the parent dashboard so families can track progress.”
+
+Add an animated 3D orbit around Rafiq:
+Small floating icons should orbit slowly around the toy:
+- Clock
+- Button
+- Speaker
+- Microphone
+- AI Brain
+- Firebase cloud
+- Parent phone
+
+Each icon should glow gold when active.
+
+Add a “story mode” animation:
+Create a button:
+“Play Rafiq’s Daily Routine”
+
+When clicked, automatically animate through the steps:
+1. LED lights up
+2. Button pulses
+3. Speaker waves appear
+4. Arabic letter appears on face screen
+5. Microphone pulses
+6. AI brain sparkles
+7. Face becomes happy or try-again
+8. Parent phone receives progress
+
+During story mode, show a large caption that changes with each step.
+
+Use this step text:
+
+Step 1:
+“Rafiq wakes up at the daily practice time.”
+
+Step 2:
+“The child presses the button to begin.”
+
+Step 3:
+“Rafiq says one Arabic sound.”
+
+Step 4:
+“The child repeats it naturally.”
+
+Step 5:
+“AI checks the pronunciation.”
+
+Step 6:
+“Rafiq reacts instantly.”
+
+Step 7:
+“Parents see progress after the session.”
+
+Add Arabic letters animation:
+The letters:
+ع ح خ غ ق ص
+should float gently around the toy like glowing particles.
+When story mode reaches the sound step, one letter should become large on the toy screen.
+
+Add a “Why this is different” section below the 3D scene:
+Use 3 tilted 3D cards:
+
+Card 1:
+Title: “Physical Companion”
+Text:
+“Children interact with a toy they can name, not another screen.”
+
+Card 2:
+Title: “Daily Autonomous Practice”
+Text:
+“Rafiq creates a routine by calling the child at a scheduled time.”
+
+Card 3:
+Title: “Instant AI Feedback”
+Text:
+“Pronunciation is checked immediately, and the face reacts like a real companion.”
+
+Add another section:
+“From Lesson to Friendship”
+
+Show two sides:
+Left:
+“Traditional learning”
+- tutor required
+- limited time
+- repeated correction is difficult
+- not always engaging
+
+Right:
+“Rafiq”
+- available daily
+- child-friendly
+- interactive
+- encouraging
+- progress tracked for parents
+
+Make this comparison animated:
+When the user scrolls or hovers, the Rafiq side lights up in gold.
+
+Final statement:
+Large centered gold text:
+“Rafiq turns Arabic pronunciation practice into a daily friendship.”
+
+Visual style:
+- dark navy background
+- gold highlights
+- warm glowing particles
+- 3D depth
+- soft shadows
+- smooth animations
+- child-friendly but professional
+- impressive for judges
+- responsive on a 13-inch laptop
+
+Technical requirements:
+- React hooks
+- CSS animations
+- no external UI libraries
+- no Three.js
+- no Framer Motion
+- keep performance smooth
+- use prefers-reduced-motion support if possible
+- do not break existing tab fade transitions
+
+Important:
+This tab is explanatory and animated only.
+It should not connect to Firebase.
+It should not use the real microphone.
+It should not affect the Live Demo.
+The real working system stays in the Live Demo tab.
