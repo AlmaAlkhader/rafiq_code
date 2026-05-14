@@ -233,6 +233,25 @@ export const TabSolution: React.FC = () => {
           text-align: center;
           padding: 2rem 1rem 1rem;
         }
+        .sol-hero h2,
+        .sol-hero p,
+        .sol-hero .sol-stage {
+          animation: solHeroIn 600ms cubic-bezier(.22,.9,.32,1) both;
+        }
+        .sol-hero h2 { animation-delay: 0ms; }
+        .sol-hero p  { animation-delay: 120ms; }
+        .sol-hero .sol-stage { animation-delay: 240ms; }
+        @keyframes solHeroIn {
+          from { opacity: 0; transform: translateY(8px) scale(.96); }
+          to   { opacity: 1; transform: translateY(0)   scale(1); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .sol-hero h2,
+          .sol-hero p,
+          .sol-hero .sol-stage {
+            animation: none;
+          }
+        }
         .sol-hero h2 {
           font-size: clamp(2rem, 5vw, 3.2rem);
           font-weight: 800;
