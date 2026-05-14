@@ -122,19 +122,36 @@ type SpeechRecognitionLike = {
   onend: (() => void) | null;
 };
 
+type LetterOutcome = "correct" | "wrong" | "skipped";
+
+type LetterResult = {
+  letter: LetterDef;
+  outcome: LetterOutcome;
+};
+
 type FaceProps = {
   state: EspState;
   letter: LetterDef | null;
   letterIndex: number;
   total: number;
   score: number;
+  results: LetterResult[];
+  skippedCount: number;
 };
 
 /**
  * The TFT overlay fits whatever box it's placed in (the black ILI9341 area
  * on the circuit image). Content is sized in % so it scales with the image.
  */
-function TftOverlay({ state, letter, letterIndex, total, score }: FaceProps) {
+function TftOverlay({
+  state,
+  letter,
+  letterIndex,
+  total,
+  score,
+  results,
+  skippedCount,
+}: FaceProps) {
   return (
     <div
       className="w-full h-full flex flex-col items-center justify-between overflow-hidden"
@@ -206,17 +223,57 @@ function TftOverlay({ state, letter, letterIndex, total, score }: FaceProps) {
         <>
           <div className="text-[11px] font-extrabold">Well done!</div>
           <div
-            className="text-[18px] font-black text-center leading-tight"
+            className="text-[16px] font-black text-center leading-tight"
             style={{ color: "#a0791a" }}
           >
             Score
             <br />
             {score} / {total}
           </div>
-          <div className="text-[10px]">{tierFor(score)}</div>
-          <div className="text-[14px] tracking-widest" style={{ color: "#d4af37" }}>
-            {Array.from({ length: total }).map((_, i) => (i < score ? "★" : "☆")).join(" ")}
+          <div className="text-[9px]">{tierFor(score)}</div>
+          <div className="flex gap-[4%] justify-center w-full" data-testid="tft-results">
+            {results.map((r, i) => {
+              const bg =
+                r.outcome === "correct"
+                  ? "#0a7a3a"
+                  : r.outcome === "skipped"
+                    ? "#8a7a4a"
+                    : "#a01a1a";
+              const icon =
+                r.outcome === "correct" ? "★" : r.outcome === "skipped" ? "⊘" : "✗";
+              return (
+                <div
+                  key={i}
+                  className="flex flex-col items-center"
+                  data-testid={`tft-result-${i}-${r.outcome}`}
+                  style={{ opacity: r.outcome === "skipped" ? 0.7 : 1 }}
+                >
+                  <div
+                    className="text-[12px] font-black leading-none"
+                    dir="rtl"
+                    style={{ color: bg }}
+                  >
+                    {r.letter.arabic}
+                  </div>
+                  <div
+                    className="text-[10px] font-bold leading-none mt-[2px]"
+                    style={{ color: bg }}
+                  >
+                    {icon}
+                  </div>
+                </div>
+              );
+            })}
           </div>
+          {skippedCount > 0 && (
+            <div
+              className="text-[8px] font-bold"
+              style={{ color: "#8a6a1a" }}
+              data-testid="tft-skipped-note"
+            >
+              {skippedCount} skipped
+            </div>
+          )}
         </>
       )}
     </div>
@@ -283,6 +340,8 @@ export const BuiltInHardwareDemo: React.FC = () => {
   const [letterIndex, setLetterIndex] = useState(0);
   const [score, setScore] = useState(0);
   const [attemptsForCurrentLetter, setAttemptsForCurrentLetter] = useState(0);
+  const [letterResults, setLetterResults] = useState<LetterResult[]>([]);
+  const letterResultsRef = useRef<LetterResult[]>([]);
   const [pressed, setPressed] = useState(false);
   const [recognizedText, setRecognizedText] = useState("");
   const [fbResult, setFbResult] = useState<string>("idle");
@@ -356,10 +415,14 @@ export const BuiltInHardwareDemo: React.FC = () => {
     attemptsRef.current = 0;
     const nextIdx = idx + 1;
     if (nextIdx >= letters.length) {
+      const skippedCount = letterResultsRef.current.filter(
+        (r) => r.outcome === "skipped",
+      ).length;
       set(ref(db, "/session/summary"), {
         complete: true,
         score: currentScore,
         total: letters.length,
+        skipped: skippedCount,
       });
       setLastFbPath("/session/summary");
       setEspState("score");
@@ -368,8 +431,10 @@ export const BuiltInHardwareDemo: React.FC = () => {
         setEspState("waiting");
         setSessionLetters([]);
         setLetterIndex(0);
+        setLetterResults([]);
+        letterResultsRef.current = [];
         processedIndexRef.current = -1;
-      }, 3500);
+      }, 5000);
     } else {
       setLetterIndex(nextIdx);
       writeCurrentLetter(letters[nextIdx], nextIdx, letters.length);
@@ -405,7 +470,15 @@ export const BuiltInHardwareDemo: React.FC = () => {
         expected: def.accepted[0],
         recognizedText: transcript,
         correct: true,
+        skipped: false,
+        attempts: attemptsRef.current + 1,
       });
+      const nextResults = [
+        ...letterResultsRef.current,
+        { letter: def, outcome: "correct" as LetterOutcome },
+      ];
+      letterResultsRef.current = nextResults;
+      setLetterResults(nextResults);
       set(ref(db, "/session/score"), newScore);
       setLastFbPath(`/session/results/${idx}`);
       setEspState("correct");
@@ -450,14 +523,22 @@ export const BuiltInHardwareDemo: React.FC = () => {
           setLastFbPath("/session/current");
           setEspState("listening");
         } else {
-          // Second wrong — persist result and move on
+          // Final wrong — auto-skip the letter and move on
           set(ref(db, `/session/results/${idx}`), {
             letter: def.key,
             letterArabic: def.arabic,
             expected: def.accepted[0],
             recognizedText: transcript,
             correct: false,
+            skipped: true,
+            attempts: nextAttempts,
           });
+          const nextResults = [
+            ...letterResultsRef.current,
+            { letter: def, outcome: "skipped" as LetterOutcome },
+          ];
+          letterResultsRef.current = nextResults;
+          setLetterResults(nextResults);
           set(ref(db, "/session/score"), scoreRef.current);
           setLastFbPath(`/session/results/${idx}`);
           advanceToNextLetter(idx, letters, scoreRef.current);
@@ -496,6 +577,8 @@ export const BuiltInHardwareDemo: React.FC = () => {
     setScore(0);
     setAttemptsForCurrentLetter(0);
     attemptsRef.current = 0;
+    setLetterResults([]);
+    letterResultsRef.current = [];
     processedIndexRef.current = -1;
     writeCurrentLetter(letters[0], 0, letters.length);
     setEspState("listening");
@@ -642,6 +725,10 @@ export const BuiltInHardwareDemo: React.FC = () => {
                 letterIndex={letterIndex}
                 total={sessionLetters.length || 3}
                 score={score}
+                results={letterResults}
+                skippedCount={
+                  letterResults.filter((r) => r.outcome === "skipped").length
+                }
               />
             </div>
 
