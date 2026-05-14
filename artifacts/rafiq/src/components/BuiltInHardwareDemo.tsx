@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { onValue, ref, set, update } from "firebase/database";
+import { Mic } from "lucide-react";
 import { db } from "../lib/firebase";
 
 type LetterKey = "ayn" | "ha" | "kha" | "ghayn" | "qaf" | "sad";
@@ -638,47 +639,70 @@ export const BuiltInHardwareDemo: React.FC = () => {
               />
             </div>
 
-            {/* Push button hotspot — transparent; only outlines/labels on hover */}
+            {/* Push button hotspot */}
             <button
               onClick={startSession}
               title="GPIO12 Start Button"
               aria-label="GPIO12 Start Button"
               data-testid="button-builtin-gpio12"
-              className="absolute group cursor-pointer rafiq-hotspot"
+              className="absolute group cursor-pointer"
               style={{
                 left: `${OVERLAYS.button.left}%`,
                 top: `${OVERLAYS.button.top}%`,
                 width: `${OVERLAYS.button.width}%`,
                 height: `${OVERLAYS.button.height}%`,
-                borderRadius: 6,
-                ...(pressed ? { transform: "scale(0.96)" } : null),
+                background: pressed
+                  ? "rgba(212,175,55,0.45)"
+                  : "rgba(212,175,55,0.18)",
+                border: "2px solid rgba(212,175,55,0.85)",
+                borderRadius: 8,
+                boxShadow: pressed
+                  ? "inset 0 4px 8px rgba(0,0,0,0.4)"
+                  : "0 0 14px rgba(212,175,55,0.45)",
+                transform: pressed ? "scale(0.95)" : "scale(1)",
+                transition: "all 120ms ease",
               }}
-              data-active={pressed ? "true" : "false"}
             >
-              <span className="absolute -bottom-6 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded bg-[#05050f]/90 border border-primary/40 text-[10px] text-primary font-mono whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+              <span className="absolute -bottom-7 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded bg-[#05050f] border border-primary/60 text-[10px] text-primary font-mono whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
                 GPIO12 Start Button
               </span>
             </button>
 
-            {/* Mic hotspot — transparent; thin pulsing outline while listening */}
+            {/* Mic hotspot */}
             <button
               onClick={handleMicClick}
               disabled={micListening}
               title="AI Mic Bridge"
               aria-label="AI Mic Bridge"
               data-testid="button-builtin-mic"
-              className="absolute group rafiq-hotspot"
+              className="absolute group"
               style={{
                 left: `${OVERLAYS.mic.left}%`,
                 top: `${OVERLAYS.mic.top}%`,
                 width: `${OVERLAYS.mic.width}%`,
                 height: `${OVERLAYS.mic.height}%`,
+                background: micListening
+                  ? "rgba(212,175,55,0.55)"
+                  : "rgba(200,132,240,0.18)",
+                border: micListening
+                  ? "2px solid rgba(212,175,55,0.95)"
+                  : "2px solid rgba(200,132,240,0.85)",
                 borderRadius: "50%",
+                boxShadow: micListening
+                  ? "0 0 22px rgba(212,175,55,0.65)"
+                  : "0 0 14px rgba(200,132,240,0.45)",
                 cursor: micListening ? "default" : "pointer",
+                animation: micListening
+                  ? "rafiqMicPulse 1.2s ease-in-out infinite"
+                  : "none",
               }}
-              data-active={micListening ? "true" : "false"}
             >
-              <span className="absolute -bottom-6 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded bg-[#05050f]/90 border border-primary/40 text-[10px] text-primary font-mono whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+              <Mic
+                className="absolute inset-0 m-auto"
+                style={{ color: micListening ? "#2a1f00" : "#d4af37" }}
+                size={20}
+              />
+              <span className="absolute -bottom-7 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded bg-[#05050f] border border-primary/60 text-[10px] text-primary font-mono whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
                 AI Mic Bridge
               </span>
             </button>
@@ -748,31 +772,9 @@ export const BuiltInHardwareDemo: React.FC = () => {
       </section>
 
       <style>{`
-        @keyframes rafiqHotspotPulse {
-          0%, 100% {
-            box-shadow: 0 0 0 0 rgba(224,183,48,0.45),
-                        0 0 10px rgba(224,183,48,0.25);
-          }
-          50% {
-            box-shadow: 0 0 0 4px rgba(224,183,48,0),
-                        0 0 14px rgba(224,183,48,0.45);
-          }
-        }
-        .rafiq-hotspot {
-          background: transparent;
-          border: 1px solid rgba(224,183,48,0);
-          box-shadow: none;
-          transition: border-color 160ms ease, box-shadow 160ms ease,
-                      transform 120ms ease;
-        }
-        .rafiq-hotspot:hover {
-          border-color: rgba(224,183,48,0.55);
-          box-shadow: 0 0 10px rgba(224,183,48,0.25);
-        }
-        .rafiq-hotspot[data-active="true"] {
-          border-color: rgba(224,183,48,0.75);
-          box-shadow: 0 0 14px rgba(224,183,48,0.35);
-          animation: rafiqHotspotPulse 1.4s ease-in-out infinite;
+        @keyframes rafiqMicPulse {
+          0%, 100% { transform: scale(1); }
+          50% { transform: scale(1.08); }
         }
       `}</style>
     </div>
