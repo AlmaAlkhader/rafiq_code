@@ -1,0 +1,171 @@
+
+
+Goal:If Wokwi gets stuck during building, the React app should still demonstrate the full toy flow using a built-in ESP32/TFT simulator. The built-in simulator must follow the same logic as the ESP code.
+
+Use the uploaded ESP code as the source of truth for:
+
+button starts session
+
+random 3-letter session
+
+Firebase paths
+
+waiting/listening/happy/sad/score states
+
+score out of 3
+
+letter keys
+
+Important:Do not remove the Wokwi iframe. Add this as a reliable fallback demo under it.
+
+Add a new section in the Live Demo tab:
+
+"Built-in ESP32 TFT Demo"
+
+This demo should visually simulate the ILI9341 TFT screen in a 320x240 display card.
+
+Use these states, matching the ESP code:
+
+State 0 — Waiting:
+
+Show cute neutral Rafiq face
+
+Text: "Press to Start!"
+
+Button: "Press Toy Button"
+
+When clicked:
+
+reset score to 0
+
+pick 3 unique random letters from the 6-letter list
+
+set currentLetterIndex = 0
+
+write first letter to Firebase
+
+show listening screen
+
+State 1 — Listening:
+
+Show listening face
+
+Show "Letter 1 of 3", then 2 of 3, then 3 of 3
+
+Show the current letter label, like AYN, HA, KHA, GHAYN, QAF, SAD
+
+Read or wait for /session/current/result
+
+If result becomes "correct", show happy face and increment score
+
+If result becomes "wrong", show sad face
+
+After 1.5 seconds, move to the next letter
+
+If there are no more letters, show score screen
+
+State 2 — Result:
+
+correct → happy face, text "Correct!"
+
+wrong → sad face, text "Try again!"
+
+After 1.5 seconds, move to next letter or finish
+
+State 3 — Score:
+
+Show "Well done!"
+
+Show "Score: X / 3"
+
+If score is 3, show "Amazing!"
+
+If score is 2, show "Great job!"
+
+Otherwise show "Keep going!"
+
+After 3 seconds, return to waiting state
+
+Use this exact letter mapping:
+
+const RAFIQ_LETTERS = [{key: "ayn",arabic: "ع",label: "AYN",displayName: "Ayn - ع",accepted: ["عين", "ع"]},{key: "ha",arabic: "ح",label: "HA",displayName: "Ha - ح",accepted: ["حاء", "ح"]},{key: "kha",arabic: "خ",label: "KHA",displayName: "Kha - خ",accepted: ["خاء", "خ"]},{key: "ghayn",arabic: "غ",label: "GHAYN",displayName: "Ghayn - غ",accepted: ["غين", "غ"]},{key: "qaf",arabic: "ق",label: "QAF",displayName: "Qaf - ق",accepted: ["قاف", "ق"]},{key: "sad",arabic: "ص",label: "SAD",displayName: "Sad - ص",accepted: ["صاد", "ص"]}];
+
+Firebase behavior must match the ESP code:
+
+When a new letter starts, write:
+
+/session/current ={letter: currentLetter.key,letterArabic: currentLetter.arabic,letterLabel: currentLetter.label,status: "listening",result: "pending",recognizedText: ""}
+
+When the browser speech recognition finishes:
+
+Compare recognized text with the accepted pronunciation of the current Firebase letter key
+
+If correct, write:/session/current/result = "correct"/session/current/isCorrect = true
+
+If wrong, write:/session/current/result = "wrong"/session/current/isCorrect = false
+
+When a result is received by the built-in TFT simulator:
+
+If correct, increment local score
+
+Write result to:/session/results/{currentLetterIndex} ={letter: currentLetter.key,correct: true or false,recognizedText: recognizedText}
+
+Also write:/session/score = score
+
+When the session finishes, write:/session/summary ={complete: true,score: score,total: 3}
+
+Important:Keep /session/current/result as the string values "pending", "correct", and "wrong" because the ESP32 code depends on these values.
+
+Speech recognition logic:
+
+Read the target letter from /session/current/letter
+
+The value will be "ayn", "ha", "kha", "ghayn", "qaf", or "sad"
+
+Do NOT expect the Firebase value to be the Arabic letter itself
+
+Use the mapping above to find the accepted Arabic pronunciations
+
+Add this Arabic normalization function:
+
+function normalizeArabic(text) {return String(text || "").trim().replace(/[\u064B-\u065F\u0670]/g, "").replace(/ـ/g, "").replace(/[أإآٱ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/\s+/g, " ");}
+
+Add this checking function:
+
+function checkPronunciation(letterKey, recognizedText) {const item = RAFIQ_LETTERS.find(l => l.key === letterKey);if (!item) return false;
+
+const normalizedRecognized = normalizeArabic(recognizedText);
+
+return item.accepted.map(value => normalizeArabic(value)).some(value => normalizedRecognized === value);}
+
+The UI should show:
+
+Target letter key
+
+Arabic letter
+
+Expected pronunciation
+
+Recognized speech
+
+Result: Correct / Wrong / Pending
+
+Score X / 3
+
+Visual design:
+
+The TFT simulator should look like a real toy screen
+
+Use warm white screen background like the ESP code
+
+Draw face using CSS or SVG
+
+Use happy, sad, listening, waiting, and score screens
+
+Keep the surrounding app dark navy and gold
+
+No external UI libraries
+
+Also add a note:"This built-in simulator follows the same Firebase state machine as the ESP32 code. If Wokwi is unavailable, this still demonstrates the full AI-to-toy reaction flow."
+
+Do not break the existing Firebase live cards, browser speech recognition test, Python bridge explanation, or Wokwi iframe.
