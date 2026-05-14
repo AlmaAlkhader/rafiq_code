@@ -75,24 +75,24 @@ function OpeningScreen({ onEnter }: { onEnter: () => void }) {
 function Nav({ active, onChange }: { active: TabId; onChange: (id: TabId) => void }) {
   return (
     <nav className="fixed top-0 left-0 right-0 z-40 bg-[#0a0a1a]/80 backdrop-blur-xl border-b border-primary/20">
-      <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between gap-6">
-        <div className="flex items-baseline gap-3">
-          <span className="font-serif text-2xl text-primary gold-glow tracking-wide">
+      <div className="max-w-7xl mx-auto px-4 xl:px-6 py-4 flex items-center justify-between gap-3 xl:gap-6">
+        <div className="flex items-baseline gap-2 xl:gap-3 shrink-0">
+          <span className="font-serif text-xl xl:text-2xl text-primary gold-glow tracking-wide">
             Rafiq
           </span>
-          <span className="text-primary/60 text-xl">—</span>
-          <span className="arabic-font text-2xl text-primary" dir="rtl">
+          <span className="text-primary/60 text-lg xl:text-xl">—</span>
+          <span className="arabic-font text-xl xl:text-2xl text-primary" dir="rtl">
             رفيق
           </span>
         </div>
-        <div className="flex items-center gap-1 md:gap-2 flex-wrap justify-end">
+        <div className="flex items-center gap-0.5 xl:gap-2 flex-nowrap justify-end min-w-0">
           {TABS.map((tab) => {
             const isActive = tab.id === active;
             return (
               <button
                 key={tab.id}
                 onClick={() => onChange(tab.id)}
-                className={`relative px-3 md:px-4 py-2 text-sm md:text-base transition-colors font-medium ${
+                className={`relative px-2 lg:px-4 py-2 text-xs lg:text-base whitespace-nowrap transition-colors font-medium ${
                   isActive
                     ? "text-primary"
                     : "text-muted-foreground hover:text-foreground"
