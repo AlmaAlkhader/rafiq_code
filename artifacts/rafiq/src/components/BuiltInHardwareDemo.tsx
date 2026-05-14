@@ -144,9 +144,17 @@ type SpeechRecognitionLike = {
   start: () => void;
   stop: () => void;
   abort?: () => void;
-  onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+  onresult:
+    | ((e: {
+        resultIndex: number;
+        results: ArrayLike<
+          ArrayLike<{ transcript: string }> & { isFinal: boolean }
+        >;
+      }) => void)
+    | null;
   onerror: ((e: { error: string }) => void) | null;
   onend: (() => void) | null;
+  onstart: (() => void) | null;
   onspeechend: (() => void) | null;
 };
 
@@ -445,6 +453,7 @@ export const BuiltInHardwareDemo: React.FC = () => {
   const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const liveMicTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const liveMicRunIdRef = useRef<number>(0);
 
   useEffect(() => {
     stateRef.current = espState;
@@ -683,7 +692,7 @@ export const BuiltInHardwareDemo: React.FC = () => {
     setEspState("listening");
   };
 
-  const handleMicClick = () => {
+  const handleMicClick = async () => {
     // Safety guard: only the live demo mic can drive a session, and only while
     // the toy is in the listening state.
     if (stateRef.current !== "listening") {
@@ -710,22 +719,53 @@ export const BuiltInHardwareDemo: React.FC = () => {
     const lockedIndex = indexRef.current;
     if (!lockedLetter) return;
 
+    // Cancel any in-flight Rafiq voice feedback so the mic does not pick up
+    // the toy's own voice and so there's no chance of an "aborted" race.
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+
+    // Abort any previous recognition session safely before opening a new one.
+    if (recognitionRef.current) {
+      try {
+        recognitionRef.current.abort?.();
+      } catch {
+        // ignore
+      }
+    }
+    if (liveMicTimeoutRef.current) {
+      clearTimeout(liveMicTimeoutRef.current);
+      liveMicTimeoutRef.current = null;
+    }
+
+    // Bump run id — every previous callback will see a stale id and bail.
+    const runId = liveMicRunIdRef.current + 1;
+    liveMicRunIdRef.current = runId;
+
     // Clear the previous letter's result fields (without disturbing the rest
     // of the current node).
     update(ref(db, "/session/current"), {
       result: "pending",
       recognizedText: "",
+      isCorrect: null,
     });
+
+    // Small delay so the speechSynthesis cancel and any prior recognizer
+    // teardown actually settle before we open the mic.
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    if (liveMicRunIdRef.current !== runId) return;
 
     const rec = new Ctor();
     rec.lang = "ar-SA";
     rec.continuous = false;
-    rec.interimResults = false;
+    // Capture interim text too — if the browser fails to deliver a final
+    // result we can still use the latest interim transcript on onend.
+    rec.interimResults = true;
     rec.maxAlternatives = 1;
 
-    // Per-attempt flag — set true the moment a usable transcript arrives. Used
-    // by the timeout/onend guards so we never mark "wrong" on silence.
-    let gotTranscript = false;
+    let gotFinalTranscript = false;
+    let latestTranscript = "";
+    let alreadyProcessed = false;
 
     const clearLiveTimeout = () => {
       if (liveMicTimeoutRef.current) {
@@ -734,64 +774,103 @@ export const BuiltInHardwareDemo: React.FC = () => {
       }
     };
 
-    rec.onresult = (event) => {
-      const transcript = event.results[0]?.[0]?.transcript ?? "";
+    const cleanup = () => {
+      clearLiveTimeout();
+      if (liveMicRunIdRef.current === runId) {
+        setMicListening(false);
+      }
+    };
 
-      if (!transcript.trim()) {
-        // Browser fired a result with no actual speech — treat as silence,
-        // not as a wrong answer. Stop the recognizer and clear the timeout
-        // so the lifecycle is deterministic.
-        clearLiveTimeout();
+    const showSilenceHint = (msg: string) => {
+      setMicHint(msg);
+      // Keep the same letter active. Do NOT mark wrong, do NOT advance.
+      update(ref(db, "/session/current"), {
+        status: "listening",
+        result: "pending",
+        recognizedText: "",
+        isCorrect: null,
+      });
+    };
+
+    const processTranscript = (transcript: string) => {
+      if (alreadyProcessed) return;
+      if (liveMicRunIdRef.current !== runId) return;
+
+      const clean = String(transcript || "").trim();
+
+      if (!clean) {
+        // Silence path — never score as wrong.
+        cleanup();
         try {
           rec.stop();
         } catch {
           // ignore
         }
-        setMicListening(false);
-        setMicHint("I did not hear anything. Try again.");
+        showSilenceHint("I did not hear clearly. Try again.");
         return;
-      }
+    }
 
-      gotTranscript = true;
-      clearLiveTimeout();
-      setMicListening(false);
-      setRecognizedText(transcript);
+      alreadyProcessed = true;
+      cleanup();
 
-      // Stop the recognizer immediately so the answer registers right away.
       try {
         rec.stop();
       } catch {
         // ignore
       }
 
-      const normalized = normalizeArabic(transcript);
-      const isCorrect = checkPronunciation(lockedLetter.key, transcript);
+      setRecognizedText(clean);
+
+      const normalized = normalizeArabic(clean);
+      const isCorrect = checkPronunciation(lockedLetter.key, clean);
       setDebug({
         lockedKey: lockedLetter.key,
         lockedIndex,
         accepted: lockedLetter.accepted,
-        rawTranscript: transcript,
+        rawTranscript: clean,
         normalizedTranscript: normalized,
         result: isCorrect,
       });
-      handleResult(isCorrect, transcript, lockedIndex);
+      handleResult(isCorrect, clean, lockedIndex);
     };
 
-    rec.onspeechend = () => {
-      // User stopped talking — close the recognizer immediately so onresult
-      // fires without the long built-in delay.
-      try {
-        rec.stop();
-      } catch {
-        // ignore
+    rec.onstart = () => {
+      if (liveMicRunIdRef.current !== runId) return;
+      setMicHint("Listening… speak the letter name.");
+    };
+
+    rec.onresult = (event) => {
+      if (liveMicRunIdRef.current !== runId) return;
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const result = event.results[i];
+        const transcript = result?.[0]?.transcript ?? "";
+        if (transcript.trim()) {
+          latestTranscript = transcript;
+        }
+        if (result.isFinal && transcript.trim()) {
+          gotFinalTranscript = true;
+          processTranscript(transcript);
+          return;
+        }
       }
     };
 
+    rec.onspeechend = () => {
+      // Give the browser a brief moment to deliver a final result.
+      setTimeout(() => {
+        try {
+          rec.stop();
+        } catch {
+          // ignore
+        }
+      }, 250);
+    };
+
     rec.onerror = (e) => {
-      clearLiveTimeout();
-      setMicListening(false);
+      if (liveMicRunIdRef.current !== runId) return;
+      cleanup();
       if (e.error === "no-speech") {
-        setMicHint("I did not hear anything. Try again.");
+        showSilenceHint("I did not hear clearly. Try again.");
         return;
       }
       if (e.error === "aborted") {
@@ -801,39 +880,49 @@ export const BuiltInHardwareDemo: React.FC = () => {
     };
 
     rec.onend = () => {
-      clearLiveTimeout();
-      setMicListening(false);
-      if (!gotTranscript) {
-        // Important: silence / no transcript must NOT be scored as wrong.
-        // Same letter stays active; user can tap the mic and try again.
-        setMicHint("No transcript received. Click the mic and try again.");
+      if (liveMicRunIdRef.current !== runId) return;
+      cleanup();
+      // If onend arrived without a final result but we captured interim
+      // text along the way, use that.
+      if (!alreadyProcessed && !gotFinalTranscript && latestTranscript.trim()) {
+        processTranscript(latestTranscript);
+        return;
+      }
+      // Truly nothing was captured — silence path, never wrong.
+      if (!alreadyProcessed && !latestTranscript.trim()) {
+        showSilenceHint("I did not hear clearly. Click the mic and try again.");
       }
     };
 
     recognitionRef.current = rec;
     setMicListening(true);
-    setMicHint("");
+    setMicHint("Listening… speak the letter name.");
+
     try {
       rec.start();
     } catch (err) {
-      setMicHint(`Could not start mic: ${(err as Error).message}`);
-      setMicListening(false);
+      cleanup();
+      setMicHint(`Mic could not start: ${(err as Error).message}. Click again.`);
       return;
     }
 
-    // Safety timeout — if the browser sits silent for 6s, stop and prompt the
-    // user to retry, but never score it as wrong.
-    clearLiveTimeout();
+    // Safety timeout — never scores wrong. If we have interim text we use
+    // it; otherwise we just prompt for a retry.
     liveMicTimeoutRef.current = setTimeout(() => {
-      if (gotTranscript) return;
+      if (liveMicRunIdRef.current !== runId) return;
+      if (alreadyProcessed) return;
+      if (latestTranscript.trim()) {
+        processTranscript(latestTranscript);
+        return;
+      }
+      cleanup();
       try {
         rec.stop();
       } catch {
         // ignore
       }
-      setMicListening(false);
-      setMicHint("No speech detected. Try again.");
-    }, 6000);
+      showSilenceHint("I did not hear clearly. Try again.");
+    }, 7000);
   };
 
   const currentLetter = sessionLetters[letterIndex] ?? null;
@@ -1002,9 +1091,17 @@ export const BuiltInHardwareDemo: React.FC = () => {
             </button>
           </div>
 
+          <div
+            className="mt-4 text-center text-xs text-muted-foreground"
+            data-testid="mic-instruction"
+          >
+            Speak the full letter name, like{" "}
+            <span className="text-primary font-medium">عين، خاء، قاف، صاد</span>.
+          </div>
+
           {micHint && (
             <div
-              className="mt-4 text-center text-sm text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg py-2"
+              className="mt-2 text-center text-sm text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg py-2"
               data-testid="mic-hint"
             >
               {micHint}

@@ -1,0 +1,182 @@
+Apply these fixes to the Rafiq presentation app.
+
+Important:
+Do NOT change the Live Demo logic.
+Do NOT change microphone recognition.
+Do NOT change Firebase.
+Do NOT remove Wokwi.
+Do NOT break the new 3D Our Solution tab.
+
+Fix 1 — Header/title clipping:
+The tab section titles are being cut off at the top. For example, “The Problem” is not fully visible because the fixed/sticky navigation overlaps the tab content.
+
+Fix the layout globally:
+- Add enough top padding/margin to every tab content container so headings are never hidden behind the navigation.
+- Do not use negative margins for tab titles.
+- Make the page content start clearly below the fixed header.
+- Ensure large headings have normal line-height and are not clipped by overflow hidden.
+- If any parent container has overflow: hidden and cuts the title, remove it or change it to overflow: visible.
+- On 13-inch laptop screens, the top navigation may wrap into two lines, so account for that with a larger safe spacing.
+
+Suggested CSS:
+.main-content,
+.tab-content,
+.tab-panel {
+  padding-top: 110px;
+}
+
+.tab-title,
+.hero-title,
+.section-title {
+  line-height: 1.15;
+  overflow: visible;
+  padding-top: 0.25rem;
+}
+
+If the header height is different, use a CSS variable:
+:root {
+  --nav-height: 96px;
+}
+
+.tab-content {
+  padding-top: calc(var(--nav-height) + 24px);
+}
+
+Make sure “The Problem”, “Our Solution”, “How It Works”, and all other tab titles are fully visible.
+
+Fix 2 — Add “Who Are We” section at the end:
+Add a final section near the end of the presentation, preferably as a new final tab called:
+
+“Who Are We”
+
+If adding a new tab is too much, add it at the bottom of the Parent App tab, but I prefer a separate final tab.
+
+Navigation order should be:
+1. The Problem
+2. Our Solution
+3. How It Works
+4. The Toy
+5. The Circuit
+6. Live Demo
+7. Parent App
+8. Who Are We
+
+Who Are We section content:
+
+Main heading:
+“Who Are We?”
+
+Subtitle:
+“Meet the team behind Rafiq — رفيق”
+
+Add two profile cards, in this order:
+
+Card 1:
+Name: Alma Al Khader
+Role: Computer Engineering Student
+University: Birzeit University
+Year: Second year
+Short text:
+“Alma is a second-year Computer Engineering student at Birzeit University. She works on the idea, design, AI interaction flow, embedded-system presentation, and the child-friendly user experience of Rafiq.”
+
+Card 2:
+Name: Joud Thaher
+Role: Computer Engineering Student
+University: Birzeit University
+Year: Fourth year
+Short text:
+“Joud is a fourth-year Computer Engineering student at Birzeit University. She contributes to the embedded-system design, hardware logic, integration flow, and technical development of Rafiq.”
+
+Design:
+- Dark navy background
+- Gold accents
+- Two elegant profile cards
+- Subtle animated glow
+- Small Birzeit University / Computer Engineering label
+- Professional but warm
+
+Fix 3 — Add competition overview:
+In the “Who Are We” tab, add a section above or below the team cards titled:
+
+“About the Competition”
+
+Text:
+“Rafiq was developed for the Arab AI Olympiad 2026 under the Intelligent Education theme. The project is presented in the Embedded System / Mobile Application track and focuses on using artificial intelligence to improve Arabic pronunciation learning for young children.”
+
+Add four small info badges:
+- Arab AI Olympiad 2026
+- Theme: Intelligent Education
+- Track: Embedded System / Mobile Application
+- Project: AI Arabic Pronunciation Companion
+
+Add a short statement:
+“Our goal is to show how AI and embedded systems can support children’s Arabic literacy through a physical companion that encourages daily practice.”
+
+Fix 4 — Remove HA and GHAYN from the app:
+I no longer want HA and GHAYN in the app’s active letter set.
+
+Remove these two letters from the main interactive visuals and live practice pool:
+- ح / HA / ha / حاء
+- غ / GHAYN / ghayn / غين
+
+The active Rafiq letters should now be only:
+- ع / AYN / ayn / عين
+- خ / KHA / kha / خاء
+- ق / QAF / qaf / قاف
+- ص / SAD / sad / صاد
+
+Update all app places that show or randomly choose letters:
+- The Problem tab glowing letters
+- Our Solution floating letters
+- Mini explanation demo
+- Live Demo letter selection pool
+- Expected pronunciation mapping
+- Any badges or labels that list the target letters
+
+Use this updated list:
+
+const RAFIQ_LETTERS = [
+  {
+    key: "ayn",
+    arabic: "ع",
+    label: "AYN",
+    displayName: "Ayn - ع",
+    accepted: ["عين", "ع", "العين", "حرف عين"]
+  },
+  {
+    key: "kha",
+    arabic: "خ",
+    label: "KHA",
+    displayName: "Kha - خ",
+    accepted: ["خاء", "خ", "خا", "حرف خاء", "حرف خ"]
+  },
+  {
+    key: "qaf",
+    arabic: "ق",
+    label: "QAF",
+    displayName: "Qaf - ق",
+    accepted: ["قاف", "ق", "القاف", "حرف قاف", "حرف ق"]
+  },
+  {
+    key: "sad",
+    arabic: "ص",
+    label: "SAD",
+    displayName: "Sad - ص",
+    accepted: ["صاد", "ص", "الصاد", "حرف صاد", "حرف ص"]
+  }
+];
+
+Important:
+- Do not leave “HA” or “GHAYN” in the random letter session.
+- Do not show ح or غ in the problem tab letter row anymore.
+- If there is text saying “six sounds”, change it to “four target sounds” or “selected difficult Arabic sounds”.
+- Do not edit the Wokwi iframe itself.
+- If the ESP firmware code still contains HA and GHAYN, leave Wokwi as-is unless I explicitly ask to edit the firmware. For now, only the Replit app’s main interactive flow should use the four-letter set.
+
+Fix 5 — Make the navigation fit better:
+Because there are now more tabs, make the nav responsive:
+- Reduce nav font size slightly if needed.
+- Allow wrapping cleanly.
+- Keep active tab gold underline.
+- Do not let the nav overlap content.
+- On smaller screens, use two rows or horizontal scrolling.
