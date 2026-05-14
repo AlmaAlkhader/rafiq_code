@@ -1,0 +1,98 @@
+URGENT FIX — Restore the microphone behavior to the last working version.
+
+The microphone was working before. It asked for mic permission, listened, and displayed what it heard, for example it displayed "ان" when I pronounced the letter incorrectly.
+
+The new changes broke it. Now it only shows:
+(no text yet)
+processing
+
+Do NOT rebuild the microphone system.
+Do NOT add new recognition timeout logic.
+Do NOT add abort logic.
+Do NOT create multiple recognition attempts.
+Do NOT change recognition.start().
+Do NOT change the speech recognition configuration.
+Do NOT change how results are captured.
+Do NOT rewrite the component.
+
+First, use the previous working microphone code from before the last changes.
+
+The only feature I want is this:
+
+After the existing working code receives the transcript and displays what it heard, then compare that transcript with the expected pronunciation.
+
+Find the existing working line that gets the transcript, something like:
+
+const transcript = event.results[0][0].transcript;
+
+or:
+
+const text = event.results?.[0]?.[0]?.transcript;
+
+Keep that logic exactly as it was.
+
+Only add comparison AFTER the transcript is already received.
+
+Add these helper functions outside the component or near the existing helper functions:
+
+function normalizeArabic(text) {
+  return String(text || "")
+    .trim()
+    .replace(/[\u064B-\u065F\u0670]/g, "")
+    .replace(/ـ/g, "")
+    .replace(/[أإآٱ]/g, "ا")
+    .replace(/ة/g, "ه")
+    .replace(/ى/g, "ي")
+    .replace(/\s+/g, " ");
+}
+
+const expectedPronunciations = {
+  "ع": ["عين", "ع"],
+  "ayn": ["عين", "ع"],
+
+  "ح": ["حاء", "ح"],
+  "ha": ["حاء", "ح"],
+
+  "خ": ["خاء", "خ"],
+  "kha": ["خاء", "خ"],
+
+  "غ": ["غين", "غ"],
+  "ghayn": ["غين", "غ"],
+
+  "ق": ["قاف", "ق"],
+  "qaf": ["قاف", "ق"],
+
+  "ص": ["صاد", "ص"],
+  "sad": ["صاد", "ص"]
+};
+
+function checkPronunciation(targetLetter, recognizedText) {
+  const accepted = expectedPronunciations[targetLetter] || [];
+  const normalizedRecognized = normalizeArabic(recognizedText);
+
+  return accepted
+    .map(item => normalizeArabic(item))
+    .some(item => item === normalizedRecognized);
+}
+
+Then inside the EXISTING working recognition.onresult handler, add only this after the transcript is displayed:
+
+const target = currentLetter || targetLetter || "ع";
+const isCorrect = checkPronunciation(target, transcript);
+
+setPronunciationResult(isCorrect ? "correct" : "wrong");
+
+If Firebase is already connected, also write:
+
+await update(ref(db, "/session/current"), {
+  recognizedText: transcript,
+  result: isCorrect ? "correct" : "wrong",
+  isCorrect: isCorrect
+});
+
+Important:
+Do not touch anything before the transcript is received.
+Do not create a new attempt before speech is actually recognized.
+Do not leave attempts stuck at "processing".
+Do not change the working mic permissions/listening code.
+The only change should happen AFTER the transcript exists.

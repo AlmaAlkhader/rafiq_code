@@ -249,7 +249,11 @@ const MicTestSection: React.FC = () => {
       setAttempts((a) =>
         a.map((x) =>
           x.n === n && x.at === at && x.status === "listening"
-            ? { ...x, status: "processing" }
+            ? {
+                ...x,
+                status: "error",
+                errorMsg: "No speech detected. Try again.",
+              }
             : x,
         ),
       );
