@@ -1,0 +1,132 @@
+Fix ONLY the wrong-answer retry behavior in the Rafiq Live Demo.
+
+Very important:
+Do NOT change how the microphone hears.
+Do NOT change SpeechRecognition setup.
+Do NOT change recognition.lang.
+Do NOT change recognition.start().
+Do NOT change recognition.onresult.
+Do NOT add timeout logic.
+Do NOT add abort logic.
+Do NOT change interimResults.
+Do NOT modify the mic debug test.
+
+The mic was working better in this checkpoint. Leave the mic exactly as it is.
+
+Only change what happens AFTER the transcript has already been received and compared.
+
+Current bug:
+When the child says the letter wrong, the screen says “Try again!”, but then it moves to the next letter.
+
+Required behavior:
+Each letter gets up to 2 attempts total.
+
+Attempt 1:
+- If correct:
+  - show “Correct!”
+  - increment score
+  - move to next letter after 1.5 seconds
+- If wrong:
+  - show “Try again!”
+  - do NOT move to next letter
+  - do NOT increment score
+  - after 1.5 seconds, return to listening screen for the SAME letter
+  - allow the child to click the mic again
+
+Attempt 2:
+- If correct:
+  - show “Correct!”
+  - increment score
+  - move to next letter after 1.5 seconds
+- If wrong:
+  - show “Try again!”
+  - do NOT increment score
+  - after 1.5 seconds, move to the next letter
+
+So the rule is:
+First wrong = retry same letter.
+Second wrong = move on.
+
+Implementation:
+Add a state variable for attempts:
+
+const [attemptsForCurrentLetter, setAttemptsForCurrentLetter] = useState(0);
+
+When starting a new session:
+setAttemptsForCurrentLetter(0);
+
+When moving to a new letter:
+setAttemptsForCurrentLetter(0);
+
+In the function that handles the transcript result, probably handleLiveTranscript(transcript, lockedLetter), do this:
+
+1. Compare using the existing comparison function.
+2. If isCorrect is true:
+   - update Firebase result to "correct"
+   - increment score
+   - show correct face
+   - after 1.5 seconds call advanceToNextLetter()
+   - reset attemptsForCurrentLetter to 0 when the next letter starts
+
+3. If isCorrect is false:
+   - calculate nextAttempts = attemptsForCurrentLetter + 1
+   - setAttemptsForCurrentLetter(nextAttempts)
+   - update Firebase current result to "wrong"
+   - show sad face / "Try again!"
+
+Then:
+
+if (nextAttempts < 2) {
+  // first wrong attempt
+  setTimeout(() => {
+    // stay on same letter
+    setSessionStatus("listening");
+    setResult("pending");
+    setRecognizedText("");
+
+    update(ref(db, "/session/current"), {
+      letter: lockedLetter.key,
+      letterArabic: lockedLetter.arabic,
+      letterLabel: lockedLetter.label,
+      expected: lockedLetter.accepted[0],
+      status: "listening",
+      result: "pending",
+      recognizedText: "",
+      isCorrect: null,
+      attempt: nextAttempts + 1
+    });
+  }, 1500);
+} else {
+  // second wrong attempt
+  setTimeout(() => {
+    advanceToNextLetter();
+  }, 1500);
+}
+
+Important:
+Only correct answers should increment score.
+Only correct answers should immediately advance.
+Wrong answer should advance only after the second failed attempt.
+
+Firebase updates:
+On first wrong:
+- /session/current/result = "wrong"
+- /session/current/status = "try_again"
+- /session/current/recognizedText = transcript
+- /session/current/isCorrect = false
+- /session/current/attempt = 1
+
+Then after 1.5 seconds, reset SAME letter:
+- /session/current/result = "pending"
+- /session/current/status = "listening"
+- /session/current/recognizedText = ""
+- /session/current/isCorrect = null
+- /session/current/attempt = 2
+
+On second wrong:
+- write the final wrong result to /session/results/{currentLetterIndex}
+- then move to next letter
+
+Do not touch any code before transcript is received.
+Do not touch the microphone listener.
+Do not change how the mic hears.
