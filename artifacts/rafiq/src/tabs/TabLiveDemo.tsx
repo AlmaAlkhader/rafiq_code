@@ -1,8 +1,47 @@
-import React, { useEffect, useState } from "react";
-import { onValue, ref, set, update } from "firebase/database";
-import { Loader2 } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import { onValue, ref, runTransaction, set, update } from "firebase/database";
+import { Loader2, Mic } from "lucide-react";
 import { db } from "../lib/firebase";
 import { IframeEmbed } from "../components/IframeEmbed";
+
+const ACCEPTED: Record<string, string[]> = {
+  ع: ["عين", "ع"],
+  ح: ["حاء", "ح"],
+  خ: ["خاء", "خ"],
+  غ: ["غين", "غ"],
+  ق: ["قاف", "ق"],
+  ص: ["صاد", "ص"],
+};
+
+function normalizeArabic(text: string): string {
+  return text
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
+    .replace(/[إأآا]/g, "ا")
+    .replace(/ى/g, "ي")
+    .replace(/ة/g, "ه")
+    .trim()
+    .toLowerCase();
+}
+
+function matches(recognized: string, target: string): boolean {
+  const norm = normalizeArabic(recognized);
+  const accepted = ACCEPTED[target] ?? [target];
+  return accepted.some((a) => {
+    const na = normalizeArabic(a);
+    return norm === na || norm.includes(na);
+  });
+}
+
+type SpeechRecognitionLike = {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  start: () => void;
+  stop: () => void;
+  onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+  onerror: ((e: { error: string }) => void) | null;
+  onend: (() => void) | null;
+};
 
 const PYTHON_CODE = `# Rafiq — Arabic Pronunciation Bridge
 # Runs on laptop during the live demo
@@ -128,6 +167,84 @@ export const TabLiveDemo: React.FC = () => {
       result: "idle",
     });
 
+  // Browser speech recognition state
+  const [listening, setListening] = useState(false);
+  const [recognized, setRecognized] = useState<string>("");
+  const [speechResult, setSpeechResult] = useState<"idle" | "pending" | "correct" | "wrong">("idle");
+  const [speechError, setSpeechError] = useState<string>("");
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+
+  const supported =
+    typeof window !== "undefined" &&
+    !!(
+      (window as unknown as { SpeechRecognition?: unknown }).SpeechRecognition ||
+      (window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition
+    );
+
+  const startListening = () => {
+    if (!supported) {
+      setSpeechError("Browser does not support speech recognition. Use Chrome or Edge.");
+      return;
+    }
+    setSpeechError("");
+    setRecognized("");
+    setSpeechResult("pending");
+
+    const target = letter || "ع";
+    update(ref(db, "/session/current"), {
+      letter: target,
+      status: "listening",
+      result: "pending",
+    });
+
+    const Ctor =
+      (window as unknown as { SpeechRecognition?: new () => SpeechRecognitionLike })
+        .SpeechRecognition ||
+      (window as unknown as { webkitSpeechRecognition?: new () => SpeechRecognitionLike })
+        .webkitSpeechRecognition;
+    if (!Ctor) return;
+    const rec = new Ctor();
+    rec.lang = "ar-SA";
+    rec.continuous = false;
+    rec.interimResults = false;
+
+    rec.onresult = (e) => {
+      const transcript = e.results[0]?.[0]?.transcript ?? "";
+      setRecognized(transcript);
+      const ok = matches(transcript, target);
+      const newResult: "correct" | "wrong" = ok ? "correct" : "wrong";
+      setSpeechResult(newResult);
+      update(ref(db, "/session/current"), { result: newResult, status: "done" });
+      if (ok) {
+        runTransaction(ref(db, "/session/score"), (curr) => {
+          if (curr === null || curr === undefined) return 1;
+          if (typeof curr === "number") return curr + 1;
+          if (typeof curr === "object") {
+            return { ...curr, correct: (curr.correct ?? 0) + 1 };
+          }
+          return 1;
+        });
+      }
+    };
+    rec.onerror = (e) => {
+      setSpeechError(`Speech recognition error: ${e.error}`);
+      setSpeechResult("wrong");
+      update(ref(db, "/session/current"), { result: "wrong", status: "done" });
+    };
+    rec.onend = () => {
+      setListening(false);
+    };
+
+    recognitionRef.current = rec;
+    setListening(true);
+    try {
+      rec.start();
+    } catch (err) {
+      setSpeechError(`Could not start: ${(err as Error).message}`);
+      setListening(false);
+    }
+  };
+
   const statusColor =
     status === "listening"
       ? "text-amber-400"
@@ -153,11 +270,102 @@ export const TabLiveDemo: React.FC = () => {
         </p>
       </section>
 
-      {/* Section B — Python */}
+      {/* Section B — Browser Speech Recognition */}
       <section className="space-y-4">
         <h3 className="text-2xl font-serif text-primary">
-          Python Bridge Script — runs on laptop during demo
+          Browser Speech Recognition Demo
         </h3>
+        <div className="bg-card border border-border rounded-xl p-6 space-y-5">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="bg-[#05050f] border border-border rounded-lg p-5">
+              <div className="text-xs uppercase tracking-wider text-muted-foreground mb-3">
+                Target letter
+              </div>
+              <div
+                className="arabic-font text-6xl text-primary gold-glow text-center"
+                dir="rtl"
+                data-testid="speech-target"
+              >
+                {letter || "ع"}
+              </div>
+            </div>
+            <div className="bg-[#05050f] border border-border rounded-lg p-5">
+              <div className="text-xs uppercase tracking-wider text-muted-foreground mb-3">
+                Recognized
+              </div>
+              <div
+                className="arabic-font text-3xl text-foreground text-center min-h-[3rem]"
+                dir="rtl"
+                data-testid="speech-recognized"
+              >
+                {recognized || <span className="text-muted-foreground text-xl">—</span>}
+              </div>
+            </div>
+            <div className="bg-[#05050f] border border-border rounded-lg p-5">
+              <div className="text-xs uppercase tracking-wider text-muted-foreground mb-3">
+                Result
+              </div>
+              <div className="text-3xl font-serif text-center" data-testid="speech-result">
+                {speechResult === "correct" && (
+                  <span className="text-emerald-400">✅ correct</span>
+                )}
+                {speechResult === "wrong" && (
+                  <span className="text-rose-400">❌ wrong</span>
+                )}
+                {speechResult === "pending" && (
+                  <span className="inline-flex items-center gap-2 text-amber-400 text-xl">
+                    <Loader2 className="w-5 h-5 animate-spin" /> pending
+                  </span>
+                )}
+                {speechResult === "idle" && (
+                  <span className="text-muted-foreground text-xl">idle</span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-col items-center gap-3">
+            <button
+              onClick={startListening}
+              disabled={listening}
+              className="px-8 py-3 rounded-lg bg-primary text-primary-foreground hover:brightness-110 transition-all font-medium shadow-[0_0_20px_rgba(212,175,55,0.3)] disabled:opacity-60 disabled:cursor-not-allowed inline-flex items-center gap-2"
+              data-testid="button-start-listening"
+            >
+              {listening ? (
+                <>
+                  <Loader2 className="w-5 h-5 animate-spin" /> Listening…
+                </>
+              ) : (
+                <>
+                  <Mic className="w-5 h-5" /> Start Listening
+                </>
+              )}
+            </button>
+            {speechError && (
+              <div
+                className="text-sm text-rose-400 text-center max-w-xl"
+                data-testid="speech-error"
+              >
+                {speechError}
+              </div>
+            )}
+            <p className="text-xs text-muted-foreground italic">
+              Use Chrome or Edge for best speech recognition support.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Section C — Python (real hardware bridge reference) */}
+      <section className="space-y-4">
+        <h3 className="text-2xl font-serif text-primary">
+          Python Bridge Script — real hardware/laptop version
+        </h3>
+        <p className="text-sm text-muted-foreground">
+          On the live device, a Python script on the presenter's laptop captures audio
+          from the INMP441 microphone and sends it to Google Speech Recognition. The
+          browser demo above is the equivalent flow for in-app audiences.
+        </p>
         <PythonBlock code={PYTHON_CODE} />
       </section>
 
