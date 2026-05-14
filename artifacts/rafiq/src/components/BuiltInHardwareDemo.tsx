@@ -282,6 +282,7 @@ export const BuiltInHardwareDemo: React.FC = () => {
   const [sessionLetters, setSessionLetters] = useState<LetterDef[]>([]);
   const [letterIndex, setLetterIndex] = useState(0);
   const [score, setScore] = useState(0);
+  const [attemptsForCurrentLetter, setAttemptsForCurrentLetter] = useState(0);
   const [pressed, setPressed] = useState(false);
   const [recognizedText, setRecognizedText] = useState("");
   const [fbResult, setFbResult] = useState<string>("idle");
@@ -298,6 +299,7 @@ export const BuiltInHardwareDemo: React.FC = () => {
   const lettersRef = useRef<LetterDef[]>([]);
   const indexRef = useRef(0);
   const scoreRef = useRef(0);
+  const attemptsRef = useRef(0);
   const processedIndexRef = useRef<number>(-1);
   const advanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -349,6 +351,32 @@ export const BuiltInHardwareDemo: React.FC = () => {
     });
   };
 
+  const advanceToNextLetter = (idx: number, letters: LetterDef[], currentScore: number) => {
+    setAttemptsForCurrentLetter(0);
+    attemptsRef.current = 0;
+    const nextIdx = idx + 1;
+    if (nextIdx >= letters.length) {
+      set(ref(db, "/session/summary"), {
+        complete: true,
+        score: currentScore,
+        total: letters.length,
+      });
+      setLastFbPath("/session/summary");
+      setEspState("score");
+      if (resetTimer.current) clearTimeout(resetTimer.current);
+      resetTimer.current = setTimeout(() => {
+        setEspState("waiting");
+        setSessionLetters([]);
+        setLetterIndex(0);
+        processedIndexRef.current = -1;
+      }, 3500);
+    } else {
+      setLetterIndex(nextIdx);
+      writeCurrentLetter(letters[nextIdx], nextIdx, letters.length);
+      setEspState("listening");
+    }
+  };
+
   const handleResult = (correct: boolean, transcript: string) => {
     const idx = indexRef.current;
     if (processedIndexRef.current === idx) return;
@@ -358,55 +386,84 @@ export const BuiltInHardwareDemo: React.FC = () => {
     const def = letters[idx];
     if (!def) return;
 
-    const newScore = correct ? scoreRef.current + 1 : scoreRef.current;
-    if (correct) setScore(newScore);
-
-    update(ref(db, "/session/current"), {
-      recognizedText: transcript,
-      result: correct ? "correct" : "wrong",
-      isCorrect: correct,
-      status: "completed",
-    });
-    set(ref(db, `/session/results/${idx}`), {
-      letter: def.key,
-      letterArabic: def.arabic,
-      expected: def.accepted[0],
-      recognizedText: transcript,
-      correct,
-    });
-    set(ref(db, "/session/score"), newScore);
-    setLastFbPath(`/session/results/${idx}`);
-
-    setEspState(correct ? "correct" : "wrong");
-
     // Voice feedback runs only after result is decided and after the mic is
     // no longer listening, so it cannot interfere with recognition.
     speakFeedback(correct ? "correct" : "wrong", voiceModeRef.current);
 
-    if (advanceTimer.current) clearTimeout(advanceTimer.current);
-    advanceTimer.current = setTimeout(() => {
-      const nextIdx = idx + 1;
-      if (nextIdx >= letters.length) {
-        set(ref(db, "/session/summary"), {
-          complete: true,
-          score: newScore,
-          total: letters.length,
-        });
-        setLastFbPath("/session/summary");
-        setEspState("score");
-        if (resetTimer.current) clearTimeout(resetTimer.current);
-        resetTimer.current = setTimeout(() => {
-          setEspState("waiting");
-          setSessionLetters([]);
-          setLetterIndex(0);
+    if (correct) {
+      const newScore = scoreRef.current + 1;
+      setScore(newScore);
+      update(ref(db, "/session/current"), {
+        recognizedText: transcript,
+        result: "correct",
+        isCorrect: true,
+        status: "completed",
+      });
+      set(ref(db, `/session/results/${idx}`), {
+        letter: def.key,
+        letterArabic: def.arabic,
+        expected: def.accepted[0],
+        recognizedText: transcript,
+        correct: true,
+      });
+      set(ref(db, "/session/score"), newScore);
+      setLastFbPath(`/session/results/${idx}`);
+      setEspState("correct");
+
+      if (advanceTimer.current) clearTimeout(advanceTimer.current);
+      advanceTimer.current = setTimeout(() => {
+        advanceToNextLetter(idx, letters, newScore);
+      }, 1500);
+    } else {
+      const nextAttempts = attemptsRef.current + 1;
+      setAttemptsForCurrentLetter(nextAttempts);
+      attemptsRef.current = nextAttempts;
+
+      update(ref(db, "/session/current"), {
+        recognizedText: transcript,
+        result: "wrong",
+        isCorrect: false,
+        status: "try_again",
+        attempt: nextAttempts,
+      });
+      setLastFbPath("/session/current");
+      setEspState("wrong");
+
+      if (advanceTimer.current) clearTimeout(advanceTimer.current);
+      advanceTimer.current = setTimeout(() => {
+        if (nextAttempts < 2) {
+          // First wrong — give the child a second chance on the same letter
           processedIndexRef.current = -1;
-        }, 3500);
-      } else {
-        setLetterIndex(nextIdx);
-        writeCurrentLetter(letters[nextIdx], nextIdx, letters.length);
-        setEspState("listening");
-      }
-    }, 1500);
+          set(ref(db, "/session/current"), {
+            letter: def.key,
+            letterArabic: def.arabic,
+            letterLabel: def.label,
+            expected: def.accepted[0],
+            status: "listening",
+            result: "pending",
+            recognizedText: "",
+            isCorrect: null,
+            index: idx + 1,
+            total: letters.length,
+            attempt: nextAttempts + 1,
+          });
+          setLastFbPath("/session/current");
+          setEspState("listening");
+        } else {
+          // Second wrong — persist result and move on
+          set(ref(db, `/session/results/${idx}`), {
+            letter: def.key,
+            letterArabic: def.arabic,
+            expected: def.accepted[0],
+            recognizedText: transcript,
+            correct: false,
+          });
+          set(ref(db, "/session/score"), scoreRef.current);
+          setLastFbPath(`/session/results/${idx}`);
+          advanceToNextLetter(idx, letters, scoreRef.current);
+        }
+      }, 1500);
+    }
   };
 
   const startSession = () => {
@@ -437,6 +494,8 @@ export const BuiltInHardwareDemo: React.FC = () => {
     setSessionLetters(letters);
     setLetterIndex(0);
     setScore(0);
+    setAttemptsForCurrentLetter(0);
+    attemptsRef.current = 0;
     processedIndexRef.current = -1;
     writeCurrentLetter(letters[0], 0, letters.length);
     setEspState("listening");
