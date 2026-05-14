@@ -1,0 +1,62 @@
+Add live browser speech recognition to the Rafiq presentation app.
+
+Goal:
+In the Live Demo tab, allow the browser to listen to the user's pronunciation, recognize Arabic speech, compare it with the current Arabic letter, and write the result to Firebase.
+
+Do not use Python for browser microphone access. Use the browser Web Speech API.
+
+Requirements:
+
+1. Add a new section in Tab 5 called:
+"Browser Speech Recognition Demo"
+
+2. Use window.SpeechRecognition || window.webkitSpeechRecognition.
+
+3. Set:
+recognition.lang = "ar-SA"
+recognition.continuous = false
+recognition.interimResults = false
+
+4. Add these UI elements:
+- Current target letter
+- "Start Listening" button
+- Recognized text display
+- Result display: correct / wrong / pending
+- Small note: "Use Chrome or Edge for best speech recognition support."
+
+5. When the user clicks "Start Listening":
+- Read the current letter from Firebase path /session/current/letter
+- If no current letter exists, use "ع" as default
+- Set /session/current/status to "listening"
+- Set /session/current/result to "pending"
+- Start speech recognition
+
+6. When recognition returns text:
+- Normalize Arabic text by removing tashkeel and trimming spaces
+- Compare the recognized text with accepted pronunciation keywords for each letter
+
+Example mapping:
+ع: ["عين", "ع"]
+ح: ["حاء", "ح"]
+خ: ["خاء", "خ"]
+غ: ["غين", "غ"]
+ق: ["قاف", "ق"]
+ص: ["صاد", "ص"]
+
+7. If recognized text matches one of the accepted values:
+- Write "correct" to /session/current/result
+- Increment /session/score by 1
+
+8. Otherwise:
+- Write "wrong" to /session/current/result
+
+9. If speech recognition fails:
+- Show a friendly error message
+- Write "wrong" or keep "pending" depending on the error
+
+10. Keep the existing Firebase live cards and simulation buttons.
+
+11. Do not remove the Python Bridge section. Instead, keep it as an explanation of the real hardware/laptop bridge version.
+
+Important:
+The Python script cannot directly access the user's browser microphone when deployed on Replit. The browser speech recognition demo is the correct Replit-based implementation.
