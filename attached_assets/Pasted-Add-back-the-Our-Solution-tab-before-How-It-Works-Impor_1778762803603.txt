@@ -1,0 +1,220 @@
+Add back the “Our Solution” tab before “How It Works”.
+
+Important:
+Do NOT change the Live Demo logic.
+Do NOT change the microphone logic.
+Do NOT change Firebase.
+Do NOT change Wokwi.
+Do NOT change the retry behavior.
+Only add the “Our Solution” tab and update the navigation order.
+
+New navigation order:
+1. The Problem
+2. Our Solution
+3. How It Works
+4. The Toy
+5. The Circuit
+6. Live Demo
+7. Parent App
+8. Who Are We, if it already exists
+
+Tab title:
+“Our Solution”
+
+Goal:
+Create a fun, child-friendly, colorful, interactive explanation of Rafiq.
+
+The tab should explain:
+Rafiq is an AI-powered physical Arabic pronunciation companion for young children. It sits on the child’s desk, the child names it, and it becomes a daily practice friend. At a parent-set time, it lights up, invites the child to practice, says an Arabic sound, listens to the child repeat it, checks pronunciation using AI, reacts with a happy or encouraging face, and sends progress to the parent dashboard.
+
+Visual style:
+- Bright, warm, child-friendly
+- Use a soft cream / sky / pastel background instead of dark navy
+- Gold accents are still okay, but do not make the whole tab dark
+- Use playful colors: cream, soft blue, warm yellow, coral, mint, lavender
+- Rounded shapes
+- Floating Arabic letters
+- Soft clouds / stars / sparkles
+- Cute toy-like 3D look
+- Professional enough for judges but friendly enough for children aged 3–8
+
+Do NOT use external UI libraries.
+Use React hooks and CSS animations only.
+No Three.js.
+No Framer Motion.
+
+Section 1 — Hero: “Meet Rafiq — رفيق”
+Create a bright animated hero section.
+
+Heading:
+“Meet Rafiq — رفيق”
+
+Subtitle:
+“An AI-powered pronunciation friend that turns Arabic practice into a daily game.”
+
+Add a cute 3D-looking Rafiq toy in the center:
+- rounded body
+- small screen face
+- glowing eyes
+- tiny LED on top
+- big friendly button
+- microphone dot
+- speaker holes
+- soft shadow under it
+- gentle floating animation
+- slight 3D rotation on hover or mouse movement
+
+The toy should look like a physical child-friendly companion, not a dark robot.
+
+Add floating Arabic letters around it:
+ع  خ  ق  ص
+
+Make them float gently like bubbles.
+
+Add a small speech bubble from Rafiq:
+“Ready to practice?”
+
+Section 2 — “Name Your Rafiq”
+Add an interactive input:
+Label:
+“What would you name your Rafiq?”
+
+Default value:
+“رفيق”
+
+When the user types a name, update the speech bubble:
+“Hi, I’m [name]!”
+
+Make this section playful:
+- rounded input
+- small animated heart/star
+- friendly colors
+
+Section 3 — Daily Routine Animation
+Create a colorful step-by-step routine.
+
+Title:
+“How Rafiq becomes a daily friend”
+
+Use 5 interactive cards in a curved or horizontal path:
+
+Step 1:
+Title: “Rafiq wakes up”
+Text: “At the parent-set time, the LED lights up and Rafiq calls the child.”
+
+Step 2:
+Title: “Press the button”
+Text: “The child presses the big button to start the session.”
+
+Step 3:
+Title: “Listen”
+Text: “Rafiq says one Arabic sound clearly.”
+
+Step 4:
+Title: “Repeat”
+Text: “The child repeats the sound naturally.”
+
+Step 5:
+Title: “AI feedback”
+Text: “Rafiq checks the pronunciation and reacts instantly.”
+
+Interaction:
+- Hovering each card makes it lift slightly in 3D.
+- Clicking each card changes the central Rafiq expression:
+  - wake up → LED glows
+  - press button → button pulses
+  - listen → speaker waves
+  - repeat → mic glows
+  - AI feedback → face becomes happy
+
+Section 4 — Mini Animated Story Mode
+Add a button:
+“Play Rafiq’s Daily Routine”
+
+When clicked, animate through the full story automatically:
+1. LED glows
+2. Button pulses
+3. Rafiq says a sound
+4. Arabic letter appears on the screen
+5. Mic pulses
+6. AI brain sparkles
+7. Face reacts happy
+8. Parent dashboard receives progress
+
+Show a changing caption under the toy:
+
+Step 1:
+“Rafiq wakes up for daily practice.”
+
+Step 2:
+“The child presses the button.”
+
+Step 3:
+“Rafiq says the sound.”
+
+Step 4:
+“The child repeats it.”
+
+Step 5:
+“AI checks the pronunciation.”
+
+Step 6:
+“Rafiq reacts with encouragement.”
+
+Step 7:
+“Parents can see progress.”
+
+This mini story is only explanatory.
+Do NOT connect it to Firebase.
+Do NOT connect it to the real microphone.
+Do NOT affect the Live Demo.
+
+Section 5 — Why Rafiq is Different
+Create three bright 3D cards:
+
+Card 1:
+Title: “A real companion”
+Text:
+“Children interact with a physical toy they can name, not just another screen.”
+
+Card 2:
+Title: “Daily routine”
+Text:
+“Rafiq makes practice consistent by inviting the child every day.”
+
+Card 3:
+Title: “Instant AI feedback”
+Text:
+“The child gets immediate correction and encouragement after speaking.”
+
+Section 6 — From Lesson to Friendship
+Create a split comparison section.
+
+Left side:
+“Traditional pronunciation learning”
+- Needs a teacher
+- Not always available daily
+- Children may lose focus
+- Correction is not always repeated
+
+Right side:
+“Rafiq”
+- Available at home
+- Child-friendly
+- Physical and playful
+- Gives instant AI feedback
+- Tracks progress for parents
+
+Make the Rafiq side brighter and animated.
+
+Final statement:
+Large centered text:
+“Rafiq turns Arabic pronunciation practice into a daily friendship.”
+
+Technical notes:
+- Make the tab responsive on a 13-inch laptop.
+- Keep animations smooth.
+- Avoid excessive darkness.
+- Keep text readable.
+- Do not make it look like a gaming website; make it look like a polished educational toy presentation.
+- Do not break tab fade transitions.
