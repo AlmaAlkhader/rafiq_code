@@ -31,14 +31,22 @@ function OpeningScreen({ onEnter }: { onEnter: () => void }) {
       initial={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.8 }}
-      className="fixed inset-0 z-50 bg-[#0a0a1a] cursor-pointer"
-      onClick={onEnter}
+      className="fixed inset-0 z-50 bg-[#0a0a1a]"
     >
       <iframe
         src="https://arabic-letter-buddy.replit.app"
         className="absolute inset-0 w-full h-full border-0"
+        style={{ zIndex: 1, pointerEvents: "none" }}
         sandbox="allow-scripts allow-same-origin allow-forms"
         title="Rafiq opening animation"
+      />
+      <div
+        className="absolute inset-0 cursor-pointer"
+        style={{ zIndex: 2 }}
+        onClick={onEnter}
+        data-testid="opening-overlay"
+        aria-label="Click to enter"
+        role="button"
       />
       <AnimatePresence>
         {showPrompt && (
@@ -48,6 +56,7 @@ function OpeningScreen({ onEnter }: { onEnter: () => void }) {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.6 }}
             className="absolute bottom-12 left-0 right-0 flex justify-center pointer-events-none"
+            style={{ zIndex: 3 }}
           >
             <motion.div
               animate={{ opacity: [0.4, 1, 0.4] }}
