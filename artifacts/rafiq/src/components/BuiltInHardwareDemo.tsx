@@ -156,6 +156,7 @@ type FaceProps = {
   letterIndex: number;
   total: number;
   score: number;
+  retryCount: number;
 };
 
 // ---------- ESP32 firmware palette (matches main.cpp) ----------
@@ -212,7 +213,7 @@ function EyesPair({
  * box the overlay sits in, so the same shape coordinates work even when the
  * black ILI9341 area on the photo is portrait-shaped.
  */
-function TftOverlay({ state, letter, letterIndex, total, score }: FaceProps) {
+function TftOverlay({ state, letter, letterIndex, total, score, retryCount }: FaceProps) {
   return (
     <svg
       viewBox="0 0 320 240"
@@ -280,6 +281,30 @@ function TftOverlay({ state, letter, letterIndex, total, score }: FaceProps) {
           >
             {letter.label}
           </text>
+          {retryCount > 0 && (
+            <g data-testid="retry-badge">
+              <rect
+                x="220"
+                y="32"
+                width="90"
+                height="22"
+                rx="6"
+                fill={TFT.RED}
+                stroke={TFT.BLACK}
+                strokeWidth="2"
+              />
+              <text
+                x="265"
+                y="48"
+                fill={TFT.WHITE}
+                fontSize="14"
+                fontWeight="bold"
+                textAnchor="middle"
+              >
+                Try {retryCount + 1}
+              </text>
+            </g>
+          )}
         </>
       )}
 
@@ -388,6 +413,8 @@ export const BuiltInHardwareDemo: React.FC = () => {
   const [sessionLetters, setSessionLetters] = useState<LetterDef[]>([]);
   const [letterIndex, setLetterIndex] = useState(0);
   const [score, setScore] = useState(0);
+  const [retryCount, setRetryCount] = useState(0);
+  const [shakeKey, setShakeKey] = useState(0);
   const [pressed, setPressed] = useState(false);
   const [recognizedText, setRecognizedText] = useState("");
   const [fbResult, setFbResult] = useState<string>("idle");
@@ -560,6 +587,9 @@ export const BuiltInHardwareDemo: React.FC = () => {
         setLastFbPath("/session/current");
         setEspState("listening");
         setRecognizedText("");
+        // Bump retry counter for this same letter and trigger the shake.
+        setRetryCount((c) => c + 1);
+        setShakeKey((k) => k + 1);
         // letterIndex stays unchanged — same letter stays active.
       }, 1500);
       return;
@@ -612,6 +642,8 @@ export const BuiltInHardwareDemo: React.FC = () => {
         setLetterIndex(nextIdx);
         writeCurrentLetter(letters[nextIdx], nextIdx, letters.length);
         setEspState("listening");
+        // New letter — clear any retry indicator from the previous one.
+        setRetryCount(0);
       }
     }, 1500);
   };
@@ -644,6 +676,7 @@ export const BuiltInHardwareDemo: React.FC = () => {
     setSessionLetters(letters);
     setLetterIndex(0);
     setScore(0);
+    setRetryCount(0);
     processedIndexRef.current = -1;
     wrongAttemptsRef.current = 0;
     writeCurrentLetter(letters[0], 0, letters.length);
@@ -876,6 +909,7 @@ export const BuiltInHardwareDemo: React.FC = () => {
 
             {/* TFT overlay (live screen content) — clipped strictly to the black ILI9341 area */}
             <div
+              key={`tft-shake-${shakeKey}`}
               className="absolute pointer-events-none"
               style={{
                 left: `${OVERLAYS.tft.left}%`,
@@ -883,8 +917,11 @@ export const BuiltInHardwareDemo: React.FC = () => {
                 width: `${OVERLAYS.tft.width}%`,
                 height: `${OVERLAYS.tft.height}%`,
                 overflow: "hidden",
+                animation:
+                  shakeKey > 0 ? "rafiqRetryShake 520ms ease-in-out" : undefined,
               }}
               data-testid="tft-overlay"
+              data-retry-count={retryCount}
             >
               <TftOverlay
                 state={espState}
@@ -892,6 +929,7 @@ export const BuiltInHardwareDemo: React.FC = () => {
                 letterIndex={letterIndex}
                 total={sessionLetters.length || 3}
                 score={score}
+                retryCount={retryCount}
               />
             </div>
 
@@ -1065,6 +1103,15 @@ export const BuiltInHardwareDemo: React.FC = () => {
         @keyframes rafiqMicPulse {
           0%, 100% { transform: scale(1); }
           50% { transform: scale(1.08); }
+        }
+        @keyframes rafiqRetryShake {
+          0%, 100% { transform: translateX(0); }
+          15% { transform: translateX(-6px) rotate(-0.6deg); }
+          30% { transform: translateX(6px) rotate(0.6deg); }
+          45% { transform: translateX(-5px) rotate(-0.5deg); }
+          60% { transform: translateX(5px) rotate(0.5deg); }
+          75% { transform: translateX(-3px); }
+          90% { transform: translateX(3px); }
         }
       `}</style>
     </div>
