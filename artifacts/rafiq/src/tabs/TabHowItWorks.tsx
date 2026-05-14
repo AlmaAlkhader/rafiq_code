@@ -1,7 +1,72 @@
-import React from 'react';
-import { motion } from 'framer-motion';
-import { Clock, MousePointer, Volume2, Mic, Brain, Smile, Cloud, Smartphone, Power } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { Clock, MousePointer, Volume2, Mic, Brain, Smile, Cloud, Smartphone, Power, Keyboard, X } from 'lucide-react';
 import { IframeEmbed } from '../components/IframeEmbed';
+
+const TIP_STORAGE_KEY = 'rafiq:howItWorks:keyboardTipDismissed';
+
+const KeyboardTipToast: React.FC = () => {
+  const [visible, setVisible] = useState(false);
+  const prefersReducedMotion = useReducedMotion();
+
+  useEffect(() => {
+    try {
+      if (typeof window === 'undefined') return;
+      if (window.localStorage.getItem(TIP_STORAGE_KEY) !== '1') {
+        setVisible(true);
+      }
+    } catch {
+      setVisible(true);
+    }
+  }, []);
+
+  const dismiss = () => {
+    setVisible(false);
+    try {
+      window.localStorage.setItem(TIP_STORAGE_KEY, '1');
+    } catch {
+      /* ignore storage errors */
+    }
+  };
+
+  const motionProps = prefersReducedMotion
+    ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0.15 } }
+    : { initial: { opacity: 0, y: 16 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: 16 }, transition: { duration: 0.35, ease: 'easeOut' as const } };
+
+  return (
+    <AnimatePresence>
+      {visible && (
+        <motion.div
+          {...motionProps}
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-6 right-6 z-50 max-w-sm bg-card border border-primary/40 rounded-lg shadow-lg p-4 flex items-start gap-3"
+        >
+          <div className="text-primary mt-0.5">
+            <Keyboard className="w-5 h-5" />
+          </div>
+          <div className="flex-1 text-sm">
+            <p className="text-foreground font-medium mb-1">Presenter shortcuts</p>
+            <p className="text-muted-foreground">
+              Press <kbd className="px-1.5 py-0.5 rounded bg-muted text-foreground font-mono text-xs">Space</kbd> to play/pause story mode,{' '}
+              <kbd className="px-1.5 py-0.5 rounded bg-muted text-foreground font-mono text-xs">←</kbd>{' '}
+              <kbd className="px-1.5 py-0.5 rounded bg-muted text-foreground font-mono text-xs">→</kbd> to step, and{' '}
+              <kbd className="px-1.5 py-0.5 rounded bg-muted text-foreground font-mono text-xs">Esc</kbd> to exit.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={dismiss}
+            aria-label="Dismiss tip"
+            className="text-muted-foreground hover:text-foreground transition-colors"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+};
 
 export const TabHowItWorks: React.FC = () => {
   const steps = [
@@ -23,6 +88,7 @@ export const TabHowItWorks: React.FC = () => {
       transition={{ duration: 0.5 }}
       className="max-w-6xl mx-auto space-y-16 pb-20"
     >
+      <KeyboardTipToast />
       <div className="space-y-4">
         <h2 className="text-3xl font-serif text-primary text-center">From daily call to parent dashboard</h2>
         <IframeEmbed 
