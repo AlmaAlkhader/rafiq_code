@@ -119,11 +119,55 @@ function Nav({ active, onChange }: { active: TabId; onChange: (id: TabId) => voi
   );
 }
 
+const TAB_IDS = TABS.map((t) => t.id) as readonly TabId[];
+const STORAGE_KEY = "rafiq:active-tab";
+
+function isTabId(value: string | null | undefined): value is TabId {
+  return !!value && (TAB_IDS as readonly string[]).includes(value);
+}
+
+function readInitialTab(): { tab: TabId; restore: boolean } {
+  if (typeof window === "undefined") return { tab: "problem", restore: false };
+  const hash = window.location.hash.replace(/^#/, "");
+  if (isTabId(hash)) return { tab: hash, restore: true };
+  try {
+    const stored = window.localStorage.getItem(STORAGE_KEY);
+    if (isTabId(stored)) return { tab: stored, restore: true };
+  } catch {
+    // ignore
+  }
+  return { tab: "problem", restore: false };
+}
+
 function App() {
-  const [entered, setEntered] = useState(false);
-  const [active, setActive] = useState<TabId>("problem");
+  const initial = readInitialTab();
+  const [entered, setEntered] = useState(initial.restore);
+  const [active, setActive] = useState<TabId>(initial.tab);
 
   const ActiveComponent = TABS.find((t) => t.id === active)!.Component;
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, active);
+    } catch {
+      // ignore
+    }
+    if (window.location.hash.replace(/^#/, "") !== active) {
+      window.history.replaceState(null, "", `#${active}`);
+    }
+  }, [active]);
+
+  useEffect(() => {
+    const onHashChange = () => {
+      const hash = window.location.hash.replace(/^#/, "");
+      if (isTabId(hash)) {
+        setActive(hash);
+        setEntered(true);
+      }
+    };
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
 
   useEffect(() => {
     if (!entered) return;
