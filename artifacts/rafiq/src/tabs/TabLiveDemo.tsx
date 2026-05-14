@@ -3,6 +3,7 @@ import { onValue, ref, runTransaction, set, update } from "firebase/database";
 import { Loader2, Mic } from "lucide-react";
 import { db } from "../lib/firebase";
 import { IframeEmbed } from "../components/IframeEmbed";
+import { BuiltInHardwareDemo } from "../components/BuiltInHardwareDemo";
 
 const ACCEPTED: Record<string, string[]> = {
   ع: ["عين", "ع"],
@@ -602,6 +603,9 @@ export const TabLiveDemo: React.FC = () => {
           results.
         </p>
       </section>
+
+      {/* Section A2 — Built-in Hardware Demo (Wokwi fallback) */}
+      <BuiltInHardwareDemo />
 
       {/* Section B — Browser Speech Recognition */}
       <section className="space-y-4">
