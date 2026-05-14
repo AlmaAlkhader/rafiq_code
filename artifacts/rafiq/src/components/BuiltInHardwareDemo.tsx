@@ -14,12 +14,48 @@ type LetterDef = {
 };
 
 export const RAFIQ_LETTERS: LetterDef[] = [
-  { key: "ayn", arabic: "ع", label: "AYN", displayName: "Ayn - ع", accepted: ["عين", "ع"] },
-  { key: "ha", arabic: "ح", label: "HA", displayName: "Ha - ح", accepted: ["حاء", "ح"] },
-  { key: "kha", arabic: "خ", label: "KHA", displayName: "Kha - خ", accepted: ["خاء", "خ"] },
-  { key: "ghayn", arabic: "غ", label: "GHAYN", displayName: "Ghayn - غ", accepted: ["غين", "غ"] },
-  { key: "qaf", arabic: "ق", label: "QAF", displayName: "Qaf - ق", accepted: ["قاف", "ق"] },
-  { key: "sad", arabic: "ص", label: "SAD", displayName: "Sad - ص", accepted: ["صاد", "ص"] },
+  {
+    key: "ayn",
+    arabic: "ع",
+    label: "AYN",
+    displayName: "Ayn - ع",
+    accepted: ["عين", "ع", "العين", "حرف عين", "عينه", "عين ا"],
+  },
+  {
+    key: "ha",
+    arabic: "ح",
+    label: "HA",
+    displayName: "Ha - ح",
+    accepted: ["حاء", "ح", "حا", "ها", "حرف حاء", "حرف ح"],
+  },
+  {
+    key: "kha",
+    arabic: "خ",
+    label: "KHA",
+    displayName: "Kha - خ",
+    accepted: ["خاء", "خ", "خا", "حرف خاء", "حرف خ"],
+  },
+  {
+    key: "ghayn",
+    arabic: "غ",
+    label: "GHAYN",
+    displayName: "Ghayn - غ",
+    accepted: ["غين", "غ", "الغين", "حرف غين", "غينه"],
+  },
+  {
+    key: "qaf",
+    arabic: "ق",
+    label: "QAF",
+    displayName: "Qaf - ق",
+    accepted: ["قاف", "ق", "القاف", "حرف قاف", "حرف ق"],
+  },
+  {
+    key: "sad",
+    arabic: "ص",
+    label: "SAD",
+    displayName: "Sad - ص",
+    accepted: ["صاد", "ص", "الصاد", "حرف صاد", "حرف ص"],
+  },
 ];
 
 export function normalizeArabic(text: unknown): string {
@@ -30,8 +66,9 @@ export function normalizeArabic(text: unknown): string {
     .replace(/[أإآٱ]/g, "ا")
     .replace(/ة/g, "ه")
     .replace(/ى/g, "ي")
-    .replace(/[^\u0600-\u06FFa-zA-Z]/g, "")
-    .replace(/\s+/g, "");
+    .replace(/[^\u0600-\u06FFa-zA-Z\s]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 export function checkPronunciation(letterKey: string, transcript: string): boolean {
@@ -40,8 +77,19 @@ export function checkPronunciation(letterKey: string, transcript: string): boole
     RAFIQ_LETTERS.find((l) => l.arabic === letterKey) ||
     RAFIQ_LETTERS.find((l) => l.label === letterKey);
   if (!def) return false;
-  const normalized = normalizeArabic(transcript);
-  return def.accepted.map(normalizeArabic).some((v) => v === normalized);
+
+  const normalizedTranscript = normalizeArabic(transcript);
+  const compactTranscript = normalizedTranscript.replace(/\s+/g, "");
+
+  return def.accepted.some((value) => {
+    const normalizedAccepted = normalizeArabic(value);
+    const compactAccepted = normalizedAccepted.replace(/\s+/g, "");
+    return (
+      compactTranscript === compactAccepted ||
+      normalizedTranscript.includes(normalizedAccepted) ||
+      compactTranscript.includes(compactAccepted)
+    );
+  });
 }
 
 type EspState = "waiting" | "listening" | "correct" | "wrong" | "score";
@@ -343,6 +391,14 @@ export const BuiltInHardwareDemo: React.FC = () => {
   const [micHint, setMicHint] = useState<string>("");
   const [lastFbPath, setLastFbPath] = useState<string>("—");
   const [voiceMode, setVoiceMode] = useState<VoiceMode>("en");
+  const [debug, setDebug] = useState<{
+    lockedKey: string;
+    lockedIndex: number;
+    accepted: string[];
+    rawTranscript: string;
+    normalizedTranscript: string;
+    result: boolean;
+  } | null>(null);
   const voiceModeRef = useRef<VoiceMode>("en");
   useEffect(() => {
     voiceModeRef.current = voiceMode;
@@ -497,6 +553,8 @@ export const BuiltInHardwareDemo: React.FC = () => {
   };
 
   const handleMicClick = () => {
+    // Safety guard: only the live demo mic can drive a session, and only while
+    // the toy is in the listening state.
     if (stateRef.current !== "listening") {
       setMicHint("Press the toy button first.");
       setTimeout(() => setMicHint(""), 2200);
@@ -513,8 +571,20 @@ export const BuiltInHardwareDemo: React.FC = () => {
     }
     if (micListening) return;
 
-    const def = lettersRef.current[indexRef.current];
-    if (!def) return;
+    // Lock the target letter at the moment the mic starts. The recognition
+    // callback below uses this captured value, NOT React state or Firebase,
+    // so a late-arriving transcript will always be compared to the correct
+    // letter even if state has advanced.
+    const lockedLetter = lettersRef.current[indexRef.current];
+    const lockedIndex = indexRef.current;
+    if (!lockedLetter) return;
+
+    // Clear the previous letter's result fields (without disturbing the rest
+    // of the current node).
+    update(ref(db, "/session/current"), {
+      result: "pending",
+      recognizedText: "",
+    });
 
     const rec = new Ctor();
     rec.lang = "ar-SA";
@@ -524,8 +594,17 @@ export const BuiltInHardwareDemo: React.FC = () => {
 
     rec.onresult = (event) => {
       const transcript = event.results[0]?.[0]?.transcript ?? "";
+      const normalized = normalizeArabic(transcript);
+      const isCorrect = checkPronunciation(lockedLetter.key, transcript);
       setRecognizedText(transcript);
-      const isCorrect = checkPronunciation(def.key, transcript);
+      setDebug({
+        lockedKey: lockedLetter.key,
+        lockedIndex,
+        accepted: lockedLetter.accepted,
+        rawTranscript: transcript,
+        normalizedTranscript: normalized,
+        result: isCorrect,
+      });
       handleResult(isCorrect, transcript);
     };
     rec.onerror = (e) => {
@@ -769,6 +848,40 @@ export const BuiltInHardwareDemo: React.FC = () => {
             <Stat label="Firebase Path" value={lastFbPath} testId="ls-path" mono />
           </div>
         </div>
+
+        {debug && (
+          <div
+            className="bg-[#05050f] border border-border rounded-xl p-4 text-xs font-mono space-y-1"
+            data-testid="comparison-debug"
+          >
+            <div className="text-[10px] uppercase tracking-wider text-muted-foreground mb-2">
+              Comparison Debug (last mic attempt)
+            </div>
+            <div>
+              <span className="text-muted-foreground">locked letter key: </span>
+              <span className="text-primary">{debug.lockedKey}</span>
+              <span className="text-muted-foreground"> (index {debug.lockedIndex})</span>
+            </div>
+            <div>
+              <span className="text-muted-foreground">expected accepted: </span>
+              <span className="arabic-font" dir="rtl">{debug.accepted.join(" · ")}</span>
+            </div>
+            <div>
+              <span className="text-muted-foreground">raw transcript: </span>
+              <span className="arabic-font" dir="rtl">{debug.rawTranscript || "—"}</span>
+            </div>
+            <div>
+              <span className="text-muted-foreground">normalized transcript: </span>
+              <span className="arabic-font" dir="rtl">{debug.normalizedTranscript || "—"}</span>
+            </div>
+            <div>
+              <span className="text-muted-foreground">result: </span>
+              <span className={debug.result ? "text-emerald-400" : "text-rose-400"}>
+                {debug.result ? "true" : "false"}
+              </span>
+            </div>
+          </div>
+        )}
       </section>
 
       <style>{`
