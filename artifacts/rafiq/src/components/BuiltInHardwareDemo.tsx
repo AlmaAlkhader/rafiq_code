@@ -14,48 +14,12 @@ type LetterDef = {
 };
 
 export const RAFIQ_LETTERS: LetterDef[] = [
-  {
-    key: "ayn",
-    arabic: "ع",
-    label: "AYN",
-    displayName: "Ayn - ع",
-    accepted: ["عين", "ع", "العين", "حرف عين", "عينه", "عين ا"],
-  },
-  {
-    key: "ha",
-    arabic: "ح",
-    label: "HA",
-    displayName: "Ha - ح",
-    accepted: ["حاء", "ح", "حا", "ها", "حرف حاء", "حرف ح"],
-  },
-  {
-    key: "kha",
-    arabic: "خ",
-    label: "KHA",
-    displayName: "Kha - خ",
-    accepted: ["خاء", "خ", "خا", "حرف خاء", "حرف خ"],
-  },
-  {
-    key: "ghayn",
-    arabic: "غ",
-    label: "GHAYN",
-    displayName: "Ghayn - غ",
-    accepted: ["غين", "غ", "الغين", "حرف غين", "غينه"],
-  },
-  {
-    key: "qaf",
-    arabic: "ق",
-    label: "QAF",
-    displayName: "Qaf - ق",
-    accepted: ["قاف", "ق", "القاف", "حرف قاف", "حرف ق"],
-  },
-  {
-    key: "sad",
-    arabic: "ص",
-    label: "SAD",
-    displayName: "Sad - ص",
-    accepted: ["صاد", "ص", "الصاد", "حرف صاد", "حرف ص"],
-  },
+  { key: "ayn", arabic: "ع", label: "AYN", displayName: "Ayn - ع", accepted: ["عين", "ع"] },
+  { key: "ha", arabic: "ح", label: "HA", displayName: "Ha - ح", accepted: ["حاء", "ح"] },
+  { key: "kha", arabic: "خ", label: "KHA", displayName: "Kha - خ", accepted: ["خاء", "خ"] },
+  { key: "ghayn", arabic: "غ", label: "GHAYN", displayName: "Ghayn - غ", accepted: ["غين", "غ"] },
+  { key: "qaf", arabic: "ق", label: "QAF", displayName: "Qaf - ق", accepted: ["قاف", "ق"] },
+  { key: "sad", arabic: "ص", label: "SAD", displayName: "Sad - ص", accepted: ["صاد", "ص"] },
 ];
 
 export function normalizeArabic(text: unknown): string {
@@ -66,9 +30,8 @@ export function normalizeArabic(text: unknown): string {
     .replace(/[أإآٱ]/g, "ا")
     .replace(/ة/g, "ه")
     .replace(/ى/g, "ي")
-    .replace(/[^\u0600-\u06FFa-zA-Z\s]/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
+    .replace(/[^\u0600-\u06FFa-zA-Z]/g, "")
+    .replace(/\s+/g, "");
 }
 
 export function checkPronunciation(letterKey: string, transcript: string): boolean {
@@ -77,19 +40,8 @@ export function checkPronunciation(letterKey: string, transcript: string): boole
     RAFIQ_LETTERS.find((l) => l.arabic === letterKey) ||
     RAFIQ_LETTERS.find((l) => l.label === letterKey);
   if (!def) return false;
-
-  const normalizedTranscript = normalizeArabic(transcript);
-  const compactTranscript = normalizedTranscript.replace(/\s+/g, "");
-
-  return def.accepted.some((value) => {
-    const normalizedAccepted = normalizeArabic(value);
-    const compactAccepted = normalizedAccepted.replace(/\s+/g, "");
-    return (
-      compactTranscript === compactAccepted ||
-      normalizedTranscript.includes(normalizedAccepted) ||
-      compactTranscript.includes(compactAccepted)
-    );
-  });
+  const normalized = normalizeArabic(transcript);
+  return def.accepted.map(normalizeArabic).some((v) => v === normalized);
 }
 
 type EspState = "waiting" | "listening" | "correct" | "wrong" | "score";
@@ -143,19 +95,9 @@ type SpeechRecognitionLike = {
   maxAlternatives?: number;
   start: () => void;
   stop: () => void;
-  abort?: () => void;
-  onresult:
-    | ((e: {
-        resultIndex: number;
-        results: ArrayLike<
-          ArrayLike<{ transcript: string }> & { isFinal: boolean }
-        >;
-      }) => void)
-    | null;
+  onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
   onerror: ((e: { error: string }) => void) | null;
   onend: (() => void) | null;
-  onstart: (() => void) | null;
-  onspeechend: (() => void) | null;
 };
 
 type FaceProps = {
@@ -164,256 +106,153 @@ type FaceProps = {
   letterIndex: number;
   total: number;
   score: number;
-  retryCount: number;
 };
-
-// ---------- ESP32 firmware palette (matches main.cpp) ----------
-const TFT = {
-  BG: "#FFFF84",
-  WHITE: "#FFFFFF",
-  BLACK: "#000000",
-  BLUE: "#0069FF",
-  RED: "#FF0000",
-  GREEN: "#00FF00",
-  PINK: "#FF7152",
-  BROWN: "#844100",
-  YELLOW: "#FFFF00",
-};
-
-function EyesPair({
-  cxLeft,
-  cxRight,
-  cy,
-  rOuter,
-  rBlue,
-  rPupil,
-  shineDx,
-  shineDy,
-  rShine,
-}: {
-  cxLeft: number;
-  cxRight: number;
-  cy: number;
-  rOuter: number;
-  rBlue: number;
-  rPupil: number;
-  shineDx: number;
-  shineDy: number;
-  rShine: number;
-}) {
-  return (
-    <>
-      <circle cx={cxLeft} cy={cy} r={rOuter} fill={TFT.BLACK} />
-      <circle cx={cxLeft} cy={cy} r={rBlue} fill={TFT.BLUE} />
-      <circle cx={cxLeft} cy={cy} r={rPupil} fill={TFT.BLACK} />
-      <circle cx={cxLeft - shineDx} cy={cy - shineDy} r={rShine} fill={TFT.WHITE} />
-      <circle cx={cxRight} cy={cy} r={rOuter} fill={TFT.BLACK} />
-      <circle cx={cxRight} cy={cy} r={rBlue} fill={TFT.BLUE} />
-      <circle cx={cxRight} cy={cy} r={rPupil} fill={TFT.BLACK} />
-      <circle cx={cxRight - shineDx} cy={cy - shineDy} r={rShine} fill={TFT.WHITE} />
-    </>
-  );
-}
 
 /**
- * SVG TFT face using the ESP32 firmware's 320x240 (setRotation(1))
- * coordinate system. preserveAspectRatio="none" lets it stretch to whatever
- * box the overlay sits in, so the same shape coordinates work even when the
- * black ILI9341 area on the photo is portrait-shaped.
+ * The TFT overlay fits whatever box it's placed in (the black ILI9341 area
+ * on the circuit image). Content is sized in % so it scales with the image.
  */
-function TftOverlay({ state, letter, letterIndex, total, score, retryCount }: FaceProps) {
+function TftOverlay({ state, letter, letterIndex, total, score }: FaceProps) {
   return (
-    <svg
-      viewBox="0 0 320 240"
-      preserveAspectRatio="none"
-      className="w-full h-full block"
+    <div
+      className="w-full h-full flex flex-col items-center justify-between overflow-hidden"
       style={{
-        fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+        background: "#fff8ec",
+        color: "#2a1f00",
+        fontFamily: "monospace",
+        padding: "6%",
+        boxShadow: "inset 0 0 12px rgba(212,175,55,0.18)",
       }}
       data-testid="tft-screen"
     >
-      <rect x="0" y="0" width="320" height="240" fill={TFT.BG} />
-
       {state === "waiting" && (
         <>
-          <EyesPair
-            cxLeft={100}
-            cxRight={220}
-            cy={120}
-            rOuter={35}
-            rBlue={20}
-            rPupil={9}
-            shineDx={10}
-            shineDy={10}
-            rShine={6}
-          />
-          <rect x="65" y="75" width="70" height="8" rx="4" fill={TFT.BROWN} />
-          <rect x="185" y="75" width="70" height="8" rx="4" fill={TFT.BROWN} />
-          <circle cx="45" cy="145" r="18" fill={TFT.PINK} />
-          <circle cx="275" cy="145" r="18" fill={TFT.PINK} />
-          <rect x="120" y="175" width="80" height="10" rx="5" fill={TFT.RED} />
-          <text x="60" y="25" fill={TFT.BLACK} fontSize="16" fontWeight="bold">
-            Press to Start!
-          </text>
-          <text x="68" y="225" fill={TFT.BLACK} fontSize="12">
-            Rafiq - Arabic Coach
-          </text>
+          <div className="text-[11px] font-bold tracking-wider">Press to Start!</div>
+          <NeutralFace />
+          <div className="text-[10px] tracking-wider">Rafiq · Arabic Coach</div>
         </>
       )}
 
       {state === "listening" && letter && (
         <>
-          <EyesPair
-            cxLeft={85}
-            cxRight={235}
-            cy={105}
-            rOuter={42}
-            rBlue={24}
-            rPupil={10}
-            shineDx={13}
-            shineDy={13}
-            rShine={7}
-          />
-          <circle cx="160" cy="198" r="26" fill={TFT.BLACK} />
-          <circle cx="160" cy="198" r="14" fill={TFT.RED} />
-          <text x="60" y="25" fill={TFT.BLACK} fontSize="16" fontWeight="bold">
-            Letter {letterIndex + 1} of {total}
-          </text>
-          <text
-            x="160"
-            y="170"
-            fill={TFT.BROWN}
-            fontSize="22"
-            fontWeight="bold"
-            textAnchor="middle"
+          <div className="text-[10px] font-bold tracking-wider">
+            Letter {letterIndex + 1} / {total}
+          </div>
+          <ListeningFace />
+          <div
+            className="text-[34px] font-black leading-none"
+            dir="rtl"
+            style={{ color: "#a0791a" }}
+          >
+            {letter.arabic}
+          </div>
+          <div
+            className="text-[14px] font-extrabold tracking-widest"
+            style={{ color: "#a0791a" }}
           >
             {letter.label}
-          </text>
-          {retryCount > 0 && (
-            <g data-testid="retry-badge">
-              <rect
-                x="220"
-                y="32"
-                width="90"
-                height="22"
-                rx="6"
-                fill={TFT.RED}
-                stroke={TFT.BLACK}
-                strokeWidth="2"
-              />
-              <text
-                x="265"
-                y="48"
-                fill={TFT.WHITE}
-                fontSize="14"
-                fontWeight="bold"
-                textAnchor="middle"
-              >
-                Try {retryCount + 1}
-              </text>
-            </g>
-          )}
+          </div>
+          <div className="text-[8px] opacity-70">Press mic and speak</div>
         </>
       )}
 
       {state === "correct" && (
         <>
-          <EyesPair
-            cxLeft={100}
-            cxRight={220}
-            cy={120}
-            rOuter={35}
-            rBlue={20}
-            rPupil={9}
-            shineDx={10}
-            shineDy={10}
-            rShine={6}
-          />
-          <rect x="48" y="48" width="70" height="8" rx="4" fill={TFT.BROWN} />
-          <rect x="202" y="48" width="70" height="8" rx="4" fill={TFT.BROWN} />
-          <circle cx="42" cy="155" r="18" fill={TFT.PINK} />
-          <circle cx="278" cy="155" r="18" fill={TFT.PINK} />
-          {/* Smile: green disc with BG mask on top to leave a half-moon */}
-          <circle cx="160" cy="195" r="34" fill={TFT.GREEN} />
-          <circle cx="160" cy="178" r="32" fill={TFT.BG} />
-          <rect x="93" y="155" width="134" height="44" fill={TFT.BG} />
-          <text x="10" y="25" fill={TFT.BLACK} fontSize="18" fontWeight="bold">
+          <div className="text-[12px] font-extrabold" style={{ color: "#0a7a3a" }}>
             Correct!
-          </text>
-          <text x="260" y="20" fill={TFT.BLACK} fontSize="14" fontWeight="bold">
+          </div>
+          <HappyFace />
+          <div className="text-[10px] font-bold">
             {score}/{total}
-          </text>
+          </div>
         </>
       )}
 
       {state === "wrong" && (
         <>
-          <EyesPair
-            cxLeft={90}
-            cxRight={230}
-            cy={120}
-            rOuter={35}
-            rBlue={20}
-            rPupil={9}
-            shineDx={10}
-            shineDy={10}
-            rShine={6}
-          />
-          <rect x="48" y="60" width="70" height="8" rx="4" fill={TFT.BROWN} />
-          <rect x="202" y="60" width="70" height="8" rx="4" fill={TFT.BROWN} />
-          {/* Frown: red disc with BG mask below to leave an upside-down half-moon */}
-          <circle cx="160" cy="210" r="35" fill={TFT.RED} />
-          <circle cx="160" cy="195" r="33" fill={TFT.BG} />
-          <rect x="95" y="175" width="130" height="38" fill={TFT.BG} />
-          <text x="75" y="25" fill={TFT.BLACK} fontSize="18" fontWeight="bold">
+          <div className="text-[12px] font-extrabold" style={{ color: "#a01a1a" }}>
             Try again!
-          </text>
-          <text x="260" y="20" fill={TFT.BLACK} fontSize="14" fontWeight="bold">
+          </div>
+          <SadFace />
+          <div className="text-[10px] font-bold">
             {score}/{total}
-          </text>
+          </div>
         </>
       )}
 
       {state === "score" && (
         <>
-          <text x="50" y="65" fill={TFT.BLACK} fontSize="28" fontWeight="bold">
-            Well done!
-          </text>
-          <text x="88" y="135" fill={TFT.BROWN} fontSize="24" fontWeight="bold">
-            Score: {score} / {total}
-          </text>
-          <text x="80" y="175" fill={TFT.BLACK} fontSize="16">
-            {tierFor(score)}
-          </text>
-          {[80, 130, 180].map((x, i) => (
-            <text
-              key={x}
-              x={x}
-              y={215}
-              fill={i < score ? TFT.YELLOW : TFT.BROWN}
-              fontSize="34"
-              fontWeight="bold"
-            >
-              ★
-            </text>
-          ))}
+          <div className="text-[11px] font-extrabold">Well done!</div>
+          <div
+            className="text-[18px] font-black text-center leading-tight"
+            style={{ color: "#a0791a" }}
+          >
+            Score
+            <br />
+            {score} / {total}
+          </div>
+          <div className="text-[10px]">{tierFor(score)}</div>
+          <div className="text-[14px] tracking-widest" style={{ color: "#d4af37" }}>
+            {Array.from({ length: total }).map((_, i) => (i < score ? "★" : "☆")).join(" ")}
+          </div>
         </>
       )}
+    </div>
+  );
+}
+
+function NeutralFace() {
+  return (
+    <svg width="60%" viewBox="0 0 120 90">
+      <circle cx="40" cy="35" r="6" fill="#2a1f00" />
+      <circle cx="80" cy="35" r="6" fill="#2a1f00" />
+      <line x1="45" y1="65" x2="75" y2="65" stroke="#2a1f00" strokeWidth="3" strokeLinecap="round" />
+    </svg>
+  );
+}
+function ListeningFace() {
+  return (
+    <svg width="55%" viewBox="0 0 140 90">
+      <circle cx="48" cy="35" r="9" fill="#fff" stroke="#2a1f00" strokeWidth="2.5" />
+      <circle cx="48" cy="35" r="4" fill="#2a1f00" />
+      <circle cx="92" cy="35" r="9" fill="#fff" stroke="#2a1f00" strokeWidth="2.5" />
+      <circle cx="92" cy="35" r="4" fill="#2a1f00" />
+      <ellipse cx="70" cy="68" rx="14" ry="10" fill="#2a1f00" />
+      <ellipse cx="70" cy="70" rx="9" ry="5" fill="#a01a1a" />
+    </svg>
+  );
+}
+function HappyFace() {
+  return (
+    <svg width="60%" viewBox="0 0 140 90">
+      <path d="M 38 32 Q 48 22 58 32" stroke="#2a1f00" strokeWidth="3" fill="none" strokeLinecap="round" />
+      <path d="M 82 32 Q 92 22 102 32" stroke="#2a1f00" strokeWidth="3" fill="none" strokeLinecap="round" />
+      <path d="M 42 58 Q 70 82 98 58" stroke="#0a7a3a" strokeWidth="4" fill="none" strokeLinecap="round" />
+    </svg>
+  );
+}
+function SadFace() {
+  return (
+    <svg width="60%" viewBox="0 0 140 90">
+      <path d="M 38 38 Q 48 28 58 38" stroke="#2a1f00" strokeWidth="3" fill="none" strokeLinecap="round" />
+      <path d="M 82 38 Q 92 28 102 38" stroke="#2a1f00" strokeWidth="3" fill="none" strokeLinecap="round" />
+      <circle cx="55" cy="45" r="2" fill="#3a8fd6" />
+      <circle cx="85" cy="45" r="2" fill="#3a8fd6" />
+      <path d="M 42 78 Q 70 56 98 78" stroke="#a01a1a" strokeWidth="4" fill="none" strokeLinecap="round" />
     </svg>
   );
 }
 
-// ---------- Overlay positions on circuit_image.png (% of image container) ----------
-// The container preserves the image aspect ratio (3000 x 2491). These
-// percentages sit over the actual hardware in the photo: the black ILI9341
-// area, the breadboard push button, and the INMP441 mic module. Adjust here
-// only if the image changes.
-const MAX_WRONG_ATTEMPTS_PER_LETTER = 3;
-
+// ---------- Overlay positions on circuit_image.png (% of image box) ----------
+// These are tuned to the uploaded Cirkit Designer schematic. If the image is
+// swapped, re-tune by inspecting it with the browser inspector.
 const OVERLAYS = {
-  tft: { left: 10.7, top: 29.0, width: 16.4, height: 42.0 },
-  button: { left: 32.4, top: 51.4, width: 8.8, height: 10.4 },
-  mic: { left: 82.0, top: 77.8, width: 11.5, height: 12.5 },
+  // Black ILI9341 screen area inside the red bezel
+  tft: { left: 10.7, top: 28.8, width: 17.5, height: 43 },
+  // Push button on breadboard (gray square + brown plunger)
+  button: { left: 32.2, top: 51.0, width: 9.5, height: 11 },
+  // INMP441 microphone module bottom-right
+  mic: { left: 81.0, top: 77.5, width: 13, height: 13.5 },
 };
 
 export const BuiltInHardwareDemo: React.FC = () => {
@@ -421,8 +260,6 @@ export const BuiltInHardwareDemo: React.FC = () => {
   const [sessionLetters, setSessionLetters] = useState<LetterDef[]>([]);
   const [letterIndex, setLetterIndex] = useState(0);
   const [score, setScore] = useState(0);
-  const [retryCount, setRetryCount] = useState(0);
-  const [shakeKey, setShakeKey] = useState(0);
   const [pressed, setPressed] = useState(false);
   const [recognizedText, setRecognizedText] = useState("");
   const [fbResult, setFbResult] = useState<string>("idle");
@@ -430,14 +267,6 @@ export const BuiltInHardwareDemo: React.FC = () => {
   const [micHint, setMicHint] = useState<string>("");
   const [lastFbPath, setLastFbPath] = useState<string>("—");
   const [voiceMode, setVoiceMode] = useState<VoiceMode>("en");
-  const [debug, setDebug] = useState<{
-    lockedKey: string;
-    lockedIndex: number;
-    accepted: string[];
-    rawTranscript: string;
-    normalizedTranscript: string;
-    result: boolean;
-  } | null>(null);
   const voiceModeRef = useRef<VoiceMode>("en");
   useEffect(() => {
     voiceModeRef.current = voiceMode;
@@ -448,12 +277,9 @@ export const BuiltInHardwareDemo: React.FC = () => {
   const indexRef = useRef(0);
   const scoreRef = useRef(0);
   const processedIndexRef = useRef<number>(-1);
-  const wrongAttemptsRef = useRef<number>(0);
   const advanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
-  const liveMicTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const liveMicRunIdRef = useRef<number>(0);
 
   useEffect(() => {
     stateRef.current = espState;
@@ -477,7 +303,6 @@ export const BuiltInHardwareDemo: React.FC = () => {
       u();
       if (advanceTimer.current) clearTimeout(advanceTimer.current);
       if (resetTimer.current) clearTimeout(resetTimer.current);
-      if (liveMicTimeoutRef.current) clearTimeout(liveMicTimeoutRef.current);
       try {
         recognitionRef.current?.stop();
       } catch {
@@ -502,8 +327,8 @@ export const BuiltInHardwareDemo: React.FC = () => {
     });
   };
 
-  const handleResult = (correct: boolean, transcript: string, lockedIndex: number) => {
-    const idx = lockedIndex;
+  const handleResult = (correct: boolean, transcript: string) => {
+    const idx = indexRef.current;
     if (processedIndexRef.current === idx) return;
     processedIndexRef.current = idx;
 
@@ -511,107 +336,13 @@ export const BuiltInHardwareDemo: React.FC = () => {
     const def = letters[idx];
     if (!def) return;
 
-    if (advanceTimer.current) clearTimeout(advanceTimer.current);
-    if (resetTimer.current) clearTimeout(resetTimer.current);
-
-    if (!correct) {
-      // Wrong answer — show feedback, then return the SAME letter to listening,
-      // unless we've hit the per-letter retry cap, in which case skip ahead.
-      wrongAttemptsRef.current += 1;
-      const reachedCap =
-        wrongAttemptsRef.current >= MAX_WRONG_ATTEMPTS_PER_LETTER;
-
-      update(ref(db, "/session/current"), {
-        recognizedText: transcript,
-        result: "wrong",
-        isCorrect: false,
-        status: reachedCap ? "skipped" : "wrong_try_again",
-        attempts: wrongAttemptsRef.current,
-        maxAttempts: MAX_WRONG_ATTEMPTS_PER_LETTER,
-      });
-      setLastFbPath("/session/current");
-
-      setEspState("wrong");
-      speakFeedback("wrong", voiceModeRef.current);
-
-      if (reachedCap) {
-        // Record the skipped letter and advance to the next one.
-        set(ref(db, `/session/results/${idx}`), {
-          letter: def.key,
-          letterArabic: def.arabic,
-          expected: def.accepted[0],
-          recognizedText: transcript,
-          correct: false,
-          skipped: true,
-          attempts: wrongAttemptsRef.current,
-        });
-        setLastFbPath(`/session/results/${idx}`);
-
-        advanceTimer.current = setTimeout(() => {
-          wrongAttemptsRef.current = 0;
-          const nextIdx = idx + 1;
-          if (nextIdx >= letters.length) {
-            set(ref(db, "/session/summary"), {
-              complete: true,
-              score: scoreRef.current,
-              total: letters.length,
-            });
-            setLastFbPath("/session/summary");
-            setEspState("score");
-            resetTimer.current = setTimeout(() => {
-              setEspState("waiting");
-              setSessionLetters([]);
-              setLetterIndex(0);
-              processedIndexRef.current = -1;
-            }, 3500);
-          } else {
-            processedIndexRef.current = -1;
-            setLetterIndex(nextIdx);
-            writeCurrentLetter(letters[nextIdx], nextIdx, letters.length);
-            setEspState("listening");
-            setRecognizedText("");
-          }
-        }, 1500);
-        return;
-      }
-
-      advanceTimer.current = setTimeout(() => {
-        // Reset the per-attempt guard so the same index can be scored again.
-        processedIndexRef.current = -1;
-        // Re-write the same letter as a fresh listening node.
-        set(ref(db, "/session/current"), {
-          letter: def.key,
-          letterArabic: def.arabic,
-          letterLabel: def.label,
-          expected: def.accepted[0],
-          status: "listening",
-          result: "pending",
-          recognizedText: "",
-          isCorrect: null,
-          index: idx + 1,
-          total: letters.length,
-          attempts: wrongAttemptsRef.current,
-          maxAttempts: MAX_WRONG_ATTEMPTS_PER_LETTER,
-        });
-        setLastFbPath("/session/current");
-        setEspState("listening");
-        setRecognizedText("");
-        // Bump retry counter for this same letter and trigger the shake.
-        setRetryCount((c) => c + 1);
-        setShakeKey((k) => k + 1);
-        // letterIndex stays unchanged — same letter stays active.
-      }, 1500);
-      return;
-    }
-
-    // Correct answer — record result, bump score, advance.
-    const newScore = scoreRef.current + 1;
-    setScore(newScore);
+    const newScore = correct ? scoreRef.current + 1 : scoreRef.current;
+    if (correct) setScore(newScore);
 
     update(ref(db, "/session/current"), {
       recognizedText: transcript,
-      result: "correct",
-      isCorrect: true,
+      result: correct ? "correct" : "wrong",
+      isCorrect: correct,
       status: "completed",
     });
     set(ref(db, `/session/results/${idx}`), {
@@ -619,19 +350,19 @@ export const BuiltInHardwareDemo: React.FC = () => {
       letterArabic: def.arabic,
       expected: def.accepted[0],
       recognizedText: transcript,
-      correct: true,
+      correct,
     });
     set(ref(db, "/session/score"), newScore);
     setLastFbPath(`/session/results/${idx}`);
 
-    setEspState("correct");
+    setEspState(correct ? "correct" : "wrong");
 
     // Voice feedback runs only after result is decided and after the mic is
     // no longer listening, so it cannot interfere with recognition.
-    speakFeedback("correct", voiceModeRef.current);
+    speakFeedback(correct ? "correct" : "wrong", voiceModeRef.current);
 
+    if (advanceTimer.current) clearTimeout(advanceTimer.current);
     advanceTimer.current = setTimeout(() => {
-      wrongAttemptsRef.current = 0;
       const nextIdx = idx + 1;
       if (nextIdx >= letters.length) {
         set(ref(db, "/session/summary"), {
@@ -641,6 +372,7 @@ export const BuiltInHardwareDemo: React.FC = () => {
         });
         setLastFbPath("/session/summary");
         setEspState("score");
+        if (resetTimer.current) clearTimeout(resetTimer.current);
         resetTimer.current = setTimeout(() => {
           setEspState("waiting");
           setSessionLetters([]);
@@ -651,8 +383,6 @@ export const BuiltInHardwareDemo: React.FC = () => {
         setLetterIndex(nextIdx);
         writeCurrentLetter(letters[nextIdx], nextIdx, letters.length);
         setEspState("listening");
-        // New letter — clear any retry indicator from the previous one.
-        setRetryCount(0);
       }
     }, 1500);
   };
@@ -685,16 +415,12 @@ export const BuiltInHardwareDemo: React.FC = () => {
     setSessionLetters(letters);
     setLetterIndex(0);
     setScore(0);
-    setRetryCount(0);
     processedIndexRef.current = -1;
-    wrongAttemptsRef.current = 0;
     writeCurrentLetter(letters[0], 0, letters.length);
     setEspState("listening");
   };
 
-  const handleMicClick = async () => {
-    // Safety guard: only the live demo mic can drive a session, and only while
-    // the toy is in the listening state.
+  const handleMicClick = () => {
     if (stateRef.current !== "listening") {
       setMicHint("Press the toy button first.");
       setTimeout(() => setMicHint(""), 2200);
@@ -711,218 +437,38 @@ export const BuiltInHardwareDemo: React.FC = () => {
     }
     if (micListening) return;
 
-    // Lock the target letter at the moment the mic starts. The recognition
-    // callback below uses this captured value, NOT React state or Firebase,
-    // so a late-arriving transcript will always be compared to the correct
-    // letter even if state has advanced.
-    const lockedLetter = lettersRef.current[indexRef.current];
-    const lockedIndex = indexRef.current;
-    if (!lockedLetter) return;
-
-    // Cancel any in-flight Rafiq voice feedback so the mic does not pick up
-    // the toy's own voice and so there's no chance of an "aborted" race.
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-    }
-
-    // Abort any previous recognition session safely before opening a new one.
-    if (recognitionRef.current) {
-      try {
-        recognitionRef.current.abort?.();
-      } catch {
-        // ignore
-      }
-    }
-    if (liveMicTimeoutRef.current) {
-      clearTimeout(liveMicTimeoutRef.current);
-      liveMicTimeoutRef.current = null;
-    }
-
-    // Bump run id — every previous callback will see a stale id and bail.
-    const runId = liveMicRunIdRef.current + 1;
-    liveMicRunIdRef.current = runId;
-
-    // Clear the previous letter's result fields (without disturbing the rest
-    // of the current node).
-    update(ref(db, "/session/current"), {
-      result: "pending",
-      recognizedText: "",
-      isCorrect: null,
-    });
-
-    // Small delay so the speechSynthesis cancel and any prior recognizer
-    // teardown actually settle before we open the mic.
-    await new Promise((resolve) => setTimeout(resolve, 250));
-    if (liveMicRunIdRef.current !== runId) return;
+    const def = lettersRef.current[indexRef.current];
+    if (!def) return;
 
     const rec = new Ctor();
     rec.lang = "ar-SA";
     rec.continuous = false;
-    // Capture interim text too — if the browser fails to deliver a final
-    // result we can still use the latest interim transcript on onend.
-    rec.interimResults = true;
+    rec.interimResults = false;
     rec.maxAlternatives = 1;
 
-    let gotFinalTranscript = false;
-    let latestTranscript = "";
-    let alreadyProcessed = false;
-
-    const clearLiveTimeout = () => {
-      if (liveMicTimeoutRef.current) {
-        clearTimeout(liveMicTimeoutRef.current);
-        liveMicTimeoutRef.current = null;
-      }
-    };
-
-    const cleanup = () => {
-      clearLiveTimeout();
-      if (liveMicRunIdRef.current === runId) {
-        setMicListening(false);
-      }
-    };
-
-    const showSilenceHint = (msg: string) => {
-      setMicHint(msg);
-      // Keep the same letter active. Do NOT mark wrong, do NOT advance.
-      update(ref(db, "/session/current"), {
-        status: "listening",
-        result: "pending",
-        recognizedText: "",
-        isCorrect: null,
-      });
-    };
-
-    const processTranscript = (transcript: string) => {
-      if (alreadyProcessed) return;
-      if (liveMicRunIdRef.current !== runId) return;
-
-      const clean = String(transcript || "").trim();
-
-      if (!clean) {
-        // Silence path — never score as wrong.
-        cleanup();
-        try {
-          rec.stop();
-        } catch {
-          // ignore
-        }
-        showSilenceHint("I did not hear clearly. Try again.");
-        return;
-    }
-
-      alreadyProcessed = true;
-      cleanup();
-
-      try {
-        rec.stop();
-      } catch {
-        // ignore
-      }
-
-      setRecognizedText(clean);
-
-      const normalized = normalizeArabic(clean);
-      const isCorrect = checkPronunciation(lockedLetter.key, clean);
-      setDebug({
-        lockedKey: lockedLetter.key,
-        lockedIndex,
-        accepted: lockedLetter.accepted,
-        rawTranscript: clean,
-        normalizedTranscript: normalized,
-        result: isCorrect,
-      });
-      handleResult(isCorrect, clean, lockedIndex);
-    };
-
-    rec.onstart = () => {
-      if (liveMicRunIdRef.current !== runId) return;
-      setMicHint("Listening… speak the letter name.");
-    };
-
     rec.onresult = (event) => {
-      if (liveMicRunIdRef.current !== runId) return;
-      for (let i = event.resultIndex; i < event.results.length; i++) {
-        const result = event.results[i];
-        const transcript = result?.[0]?.transcript ?? "";
-        if (transcript.trim()) {
-          latestTranscript = transcript;
-        }
-        if (result.isFinal && transcript.trim()) {
-          gotFinalTranscript = true;
-          processTranscript(transcript);
-          return;
-        }
-      }
+      const transcript = event.results[0]?.[0]?.transcript ?? "";
+      setRecognizedText(transcript);
+      const isCorrect = checkPronunciation(def.key, transcript);
+      handleResult(isCorrect, transcript);
     };
-
-    rec.onspeechend = () => {
-      // Give the browser a brief moment to deliver a final result.
-      setTimeout(() => {
-        try {
-          rec.stop();
-        } catch {
-          // ignore
-        }
-      }, 250);
-    };
-
     rec.onerror = (e) => {
-      if (liveMicRunIdRef.current !== runId) return;
-      cleanup();
-      if (e.error === "no-speech") {
-        showSilenceHint("I did not hear clearly. Try again.");
-        return;
-      }
-      if (e.error === "aborted") {
-        return;
-      }
       setMicHint(`Mic error: ${e.error}. Tap again.`);
+      setMicListening(false);
     };
-
     rec.onend = () => {
-      if (liveMicRunIdRef.current !== runId) return;
-      cleanup();
-      // If onend arrived without a final result but we captured interim
-      // text along the way, use that.
-      if (!alreadyProcessed && !gotFinalTranscript && latestTranscript.trim()) {
-        processTranscript(latestTranscript);
-        return;
-      }
-      // Truly nothing was captured — silence path, never wrong.
-      if (!alreadyProcessed && !latestTranscript.trim()) {
-        showSilenceHint("I did not hear clearly. Click the mic and try again.");
-      }
+      setMicListening(false);
     };
 
     recognitionRef.current = rec;
     setMicListening(true);
-    setMicHint("Listening… speak the letter name.");
-
+    setMicHint("");
     try {
       rec.start();
     } catch (err) {
-      cleanup();
-      setMicHint(`Mic could not start: ${(err as Error).message}. Click again.`);
-      return;
+      setMicHint(`Could not start mic: ${(err as Error).message}`);
+      setMicListening(false);
     }
-
-    // Safety timeout — never scores wrong. If we have interim text we use
-    // it; otherwise we just prompt for a retry.
-    liveMicTimeoutRef.current = setTimeout(() => {
-      if (liveMicRunIdRef.current !== runId) return;
-      if (alreadyProcessed) return;
-      if (latestTranscript.trim()) {
-        processTranscript(latestTranscript);
-        return;
-      }
-      cleanup();
-      try {
-        rec.stop();
-      } catch {
-        // ignore
-      }
-      showSilenceHint("I did not hear clearly. Try again.");
-    }, 7000);
   };
 
   const currentLetter = sessionLetters[letterIndex] ?? null;
@@ -996,21 +542,18 @@ export const BuiltInHardwareDemo: React.FC = () => {
               draggable={false}
             />
 
-            {/* TFT overlay (live screen content) — clipped strictly to the black ILI9341 area */}
+            {/* TFT overlay (live screen content) */}
             <div
-              key={`tft-shake-${shakeKey}`}
               className="absolute pointer-events-none"
               style={{
                 left: `${OVERLAYS.tft.left}%`,
                 top: `${OVERLAYS.tft.top}%`,
                 width: `${OVERLAYS.tft.width}%`,
                 height: `${OVERLAYS.tft.height}%`,
-                overflow: "hidden",
-                animation:
-                  shakeKey > 0 ? "rafiqRetryShake 520ms ease-in-out" : undefined,
+                boxShadow:
+                  "0 0 0 1px rgba(212,175,55,0.45), 0 0 14px rgba(212,175,55,0.35)",
               }}
               data-testid="tft-overlay"
-              data-retry-count={retryCount}
             >
               <TftOverlay
                 state={espState}
@@ -1018,15 +561,14 @@ export const BuiltInHardwareDemo: React.FC = () => {
                 letterIndex={letterIndex}
                 total={sessionLetters.length || 3}
                 score={score}
-                retryCount={retryCount}
               />
             </div>
 
             {/* Push button hotspot */}
             <button
               onClick={startSession}
-              title="GPIO12 Start Button"
-              aria-label="GPIO12 Start Button"
+              title="Press to Start"
+              aria-label="Press to Start"
               data-testid="button-builtin-gpio12"
               className="absolute group cursor-pointer"
               style={{
@@ -1047,7 +589,7 @@ export const BuiltInHardwareDemo: React.FC = () => {
               }}
             >
               <span className="absolute -bottom-7 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded bg-[#05050f] border border-primary/60 text-[10px] text-primary font-mono whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
-                GPIO12 Start Button
+                Press to Start
               </span>
             </button>
 
@@ -1055,8 +597,8 @@ export const BuiltInHardwareDemo: React.FC = () => {
             <button
               onClick={handleMicClick}
               disabled={micListening}
-              title="AI Mic Bridge"
-              aria-label="AI Mic Bridge"
+              title="Click to speak"
+              aria-label="INMP441 microphone — click to speak"
               data-testid="button-builtin-mic"
               className="absolute group"
               style={{
@@ -1075,9 +617,7 @@ export const BuiltInHardwareDemo: React.FC = () => {
                   ? "0 0 22px rgba(212,175,55,0.65)"
                   : "0 0 14px rgba(200,132,240,0.45)",
                 cursor: micListening ? "default" : "pointer",
-                animation: micListening
-                  ? "rafiqMicPulse 1.2s ease-in-out infinite"
-                  : "none",
+                animation: micListening ? "rafiqMicPulse 1.2s ease-in-out infinite" : "none",
               }}
             >
               <Mic
@@ -1086,22 +626,14 @@ export const BuiltInHardwareDemo: React.FC = () => {
                 size={20}
               />
               <span className="absolute -bottom-7 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded bg-[#05050f] border border-primary/60 text-[10px] text-primary font-mono whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
-                AI Mic Bridge
+                {micListening ? "Listening…" : "Click to speak"}
               </span>
             </button>
           </div>
 
-          <div
-            className="mt-4 text-center text-xs text-muted-foreground"
-            data-testid="mic-instruction"
-          >
-            Speak the full letter name, like{" "}
-            <span className="text-primary font-medium">عين، خاء، قاف، صاد</span>.
-          </div>
-
           {micHint && (
             <div
-              className="mt-2 text-center text-sm text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg py-2"
+              className="mt-4 text-center text-sm text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg py-2"
               data-testid="mic-hint"
             >
               {micHint}
@@ -1160,55 +692,12 @@ export const BuiltInHardwareDemo: React.FC = () => {
             <Stat label="Firebase Path" value={lastFbPath} testId="ls-path" mono />
           </div>
         </div>
-
-        {debug && (
-          <div
-            className="bg-[#05050f] border border-border rounded-xl p-4 text-xs font-mono space-y-1"
-            data-testid="comparison-debug"
-          >
-            <div className="text-[10px] uppercase tracking-wider text-muted-foreground mb-2">
-              Comparison Debug (last mic attempt)
-            </div>
-            <div>
-              <span className="text-muted-foreground">locked letter key: </span>
-              <span className="text-primary">{debug.lockedKey}</span>
-              <span className="text-muted-foreground"> (index {debug.lockedIndex})</span>
-            </div>
-            <div>
-              <span className="text-muted-foreground">expected accepted: </span>
-              <span className="arabic-font" dir="rtl">{debug.accepted.join(" · ")}</span>
-            </div>
-            <div>
-              <span className="text-muted-foreground">raw transcript: </span>
-              <span className="arabic-font" dir="rtl">{debug.rawTranscript || "—"}</span>
-            </div>
-            <div>
-              <span className="text-muted-foreground">normalized transcript: </span>
-              <span className="arabic-font" dir="rtl">{debug.normalizedTranscript || "—"}</span>
-            </div>
-            <div>
-              <span className="text-muted-foreground">result: </span>
-              <span className={debug.result ? "text-emerald-400" : "text-rose-400"}>
-                {debug.result ? "true" : "false"}
-              </span>
-            </div>
-          </div>
-        )}
       </section>
 
       <style>{`
         @keyframes rafiqMicPulse {
           0%, 100% { transform: scale(1); }
           50% { transform: scale(1.08); }
-        }
-        @keyframes rafiqRetryShake {
-          0%, 100% { transform: translateX(0); }
-          15% { transform: translateX(-6px) rotate(-0.6deg); }
-          30% { transform: translateX(6px) rotate(0.6deg); }
-          45% { transform: translateX(-5px) rotate(-0.5deg); }
-          60% { transform: translateX(5px) rotate(0.5deg); }
-          75% { transform: translateX(-3px); }
-          90% { transform: translateX(3px); }
         }
       `}</style>
     </div>

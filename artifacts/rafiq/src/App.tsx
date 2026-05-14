@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { TabProblem } from "./tabs/TabProblem";
-import { TabSolution } from "./tabs/TabSolution";
 import { TabHowItWorks } from "./tabs/TabHowItWorks";
 import { TabToy } from "./tabs/TabToy";
 import { TabCircuit } from "./tabs/TabCircuit";
@@ -10,7 +9,6 @@ import { TabParentApp } from "./tabs/TabParentApp";
 
 const TABS = [
   { id: "problem", label: "The Problem", Component: TabProblem },
-  { id: "solution", label: "Our Solution", Component: TabSolution },
   { id: "how", label: "How It Works", Component: TabHowItWorks },
   { id: "toy", label: "The Toy", Component: TabToy },
   { id: "circuit", label: "The Circuit", Component: TabCircuit },
