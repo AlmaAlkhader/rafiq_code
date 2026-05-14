@@ -1,0 +1,131 @@
+Fix the live mic so it stops waiting after I speak.
+
+Problem:
+In the Live Toy Demo, I say the letter, but the mic keeps waiting for input for a long time. Then it marks the answer wrong.
+
+Do NOT redesign the app.
+Do NOT change the UI.
+Do NOT change the Firebase paths.
+Do NOT remove Wokwi.
+Do NOT change the session flow.
+
+Only fix the live microphone timing logic.
+
+Required behavior:
+1. When the Live Demo mic receives a transcript in recognition.onresult, process it immediately.
+2. Do not wait for recognition.onend to decide correct/wrong.
+3. After getting the transcript, stop listening immediately.
+4. Clear any timeout.
+5. Compare the fresh transcript directly with the locked current letter.
+6. Update Firebase and the TFT screen immediately.
+7. Move to the next letter only after the happy/sad screen is shown for 1.5 seconds.
+
+Important:
+Do not mark wrong just because recognition ended without a transcript.
+If there is no transcript, show:
+"I did not hear anything. Try again."
+Keep the same letter active.
+Do not advance to the next letter.
+Do not update score.
+Do not write wrong to Firebase.
+
+Implementation details:
+
+Inside startLiveMicRecognition(), add a local flag:
+
+let gotTranscript = false;
+
+In recognition.onresult:
+
+recognition.onresult = async (event) => {
+  gotTranscript = true;
+
+  const transcript = event.results?.[0]?.[0]?.transcript || "";
+
+  if (!transcript.trim()) {
+    setLiveMicStatus("No speech detected. Try again.");
+    setIsLiveListening(false);
+    return;
+  }
+
+  clearTimeout(liveMicTimeoutRef.current);
+
+  setIsLiveListening(false);
+  setRecognizedText(transcript);
+
+  try {
+    recognition.stop();
+  } catch (e) {}
+
+  await handleLiveTranscript(transcript, lockedLetter);
+};
+
+In recognition.onspeechend:
+
+recognition.onspeechend = () => {
+  try {
+    recognition.stop();
+  } catch (e) {}
+};
+
+In recognition.onerror:
+
+recognition.onerror = (event) => {
+  clearTimeout(liveMicTimeoutRef.current);
+  setIsLiveListening(false);
+
+  if (event.error === "no-speech") {
+    setLiveMicStatus("I did not hear anything. Try again.");
+    return;
+  }
+
+  if (event.error === "aborted") {
+    return;
+  }
+
+  setLiveMicStatus("Mic error: " + event.error);
+};
+
+In recognition.onend:
+
+recognition.onend = () => {
+  clearTimeout(liveMicTimeoutRef.current);
+  setIsLiveListening(false);
+
+  if (!gotTranscript) {
+    setLiveMicStatus("No transcript received. Click the mic and try again.");
+  }
+};
+
+Timeout behavior:
+Set a short timeout, around 6 seconds.
+
+liveMicTimeoutRef.current = setTimeout(() => {
+  if (!gotTranscript) {
+    try {
+      recognition.stop();
+    } catch (e) {}
+
+    setIsLiveListening(false);
+    setLiveMicStatus("No speech detected. Try again.");
+
+    // Important:
+    // Do NOT call handleLiveTranscript("")
+    // Do NOT mark wrong
+    // Do NOT move to next letter
+  }
+}, 6000);
+
+Very important:
+Never do this:
+handleLiveTranscript("")
+or:
+result = "wrong"
+when the problem is no speech / no transcript / timeout.
+
+Wrong should only happen when there is an actual transcript and it does not match the expected pronunciation.
+
+Correct flow:
+- transcript = "عين" and target = "ayn" → correct
+- transcript = "الو" and target = "ayn" → wrong
+- transcript = "" or no transcript → try again, not wrong

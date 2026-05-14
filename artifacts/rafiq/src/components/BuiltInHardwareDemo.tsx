@@ -143,9 +143,11 @@ type SpeechRecognitionLike = {
   maxAlternatives?: number;
   start: () => void;
   stop: () => void;
+  abort?: () => void;
   onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
   onerror: ((e: { error: string }) => void) | null;
   onend: (() => void) | null;
+  onspeechend: (() => void) | null;
 };
 
 type FaceProps = {
@@ -412,6 +414,7 @@ export const BuiltInHardwareDemo: React.FC = () => {
   const advanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const liveMicTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     stateRef.current = espState;
@@ -435,6 +438,7 @@ export const BuiltInHardwareDemo: React.FC = () => {
       u();
       if (advanceTimer.current) clearTimeout(advanceTimer.current);
       if (resetTimer.current) clearTimeout(resetTimer.current);
+      if (liveMicTimeoutRef.current) clearTimeout(liveMicTimeoutRef.current);
       try {
         recognitionRef.current?.stop();
       } catch {
@@ -592,11 +596,49 @@ export const BuiltInHardwareDemo: React.FC = () => {
     rec.interimResults = false;
     rec.maxAlternatives = 1;
 
+    // Per-attempt flag — set true the moment a usable transcript arrives. Used
+    // by the timeout/onend guards so we never mark "wrong" on silence.
+    let gotTranscript = false;
+
+    const clearLiveTimeout = () => {
+      if (liveMicTimeoutRef.current) {
+        clearTimeout(liveMicTimeoutRef.current);
+        liveMicTimeoutRef.current = null;
+      }
+    };
+
     rec.onresult = (event) => {
       const transcript = event.results[0]?.[0]?.transcript ?? "";
+
+      if (!transcript.trim()) {
+        // Browser fired a result with no actual speech — treat as silence,
+        // not as a wrong answer. Stop the recognizer and clear the timeout
+        // so the lifecycle is deterministic.
+        clearLiveTimeout();
+        try {
+          rec.stop();
+        } catch {
+          // ignore
+        }
+        setMicListening(false);
+        setMicHint("I did not hear anything. Try again.");
+        return;
+      }
+
+      gotTranscript = true;
+      clearLiveTimeout();
+      setMicListening(false);
+      setRecognizedText(transcript);
+
+      // Stop the recognizer immediately so the answer registers right away.
+      try {
+        rec.stop();
+      } catch {
+        // ignore
+      }
+
       const normalized = normalizeArabic(transcript);
       const isCorrect = checkPronunciation(lockedLetter.key, transcript);
-      setRecognizedText(transcript);
       setDebug({
         lockedKey: lockedLetter.key,
         lockedIndex,
@@ -607,12 +649,38 @@ export const BuiltInHardwareDemo: React.FC = () => {
       });
       handleResult(isCorrect, transcript);
     };
-    rec.onerror = (e) => {
-      setMicHint(`Mic error: ${e.error}. Tap again.`);
-      setMicListening(false);
+
+    rec.onspeechend = () => {
+      // User stopped talking — close the recognizer immediately so onresult
+      // fires without the long built-in delay.
+      try {
+        rec.stop();
+      } catch {
+        // ignore
+      }
     };
-    rec.onend = () => {
+
+    rec.onerror = (e) => {
+      clearLiveTimeout();
       setMicListening(false);
+      if (e.error === "no-speech") {
+        setMicHint("I did not hear anything. Try again.");
+        return;
+      }
+      if (e.error === "aborted") {
+        return;
+      }
+      setMicHint(`Mic error: ${e.error}. Tap again.`);
+    };
+
+    rec.onend = () => {
+      clearLiveTimeout();
+      setMicListening(false);
+      if (!gotTranscript) {
+        // Important: silence / no transcript must NOT be scored as wrong.
+        // Same letter stays active; user can tap the mic and try again.
+        setMicHint("No transcript received. Click the mic and try again.");
+      }
     };
 
     recognitionRef.current = rec;
@@ -623,7 +691,22 @@ export const BuiltInHardwareDemo: React.FC = () => {
     } catch (err) {
       setMicHint(`Could not start mic: ${(err as Error).message}`);
       setMicListening(false);
+      return;
     }
+
+    // Safety timeout — if the browser sits silent for 6s, stop and prompt the
+    // user to retry, but never score it as wrong.
+    clearLiveTimeout();
+    liveMicTimeoutRef.current = setTimeout(() => {
+      if (gotTranscript) return;
+      try {
+        rec.stop();
+      } catch {
+        // ignore
+      }
+      setMicListening(false);
+      setMicHint("No speech detected. Try again.");
+    }, 6000);
   };
 
   const currentLetter = sessionLetters[letterIndex] ?? null;
