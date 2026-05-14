@@ -1,0 +1,105 @@
+Revert the microphone code to the last version where speech recognition was working.
+
+Important:
+Do NOT change how the microphone listens.
+Do NOT change recognition.start().
+Do NOT add new timeout logic.
+Do NOT add abort logic.
+Do NOT change the browser speech recognition setup.
+Do NOT rewrite the microphone component.
+
+The microphone was already working and showing what it heard, for example it heard "ان" when I pronounced the letter incorrectly.
+
+I only want to add one feature AFTER the transcript is received:
+
+After the app shows the recognized text, compare it with the expected pronunciation of the current target letter.
+
+If it matches, show:
+Correct
+
+If it does not match, show:
+Wrong
+
+Example:
+Target letter: ع
+Expected pronunciation: عين
+Recognized text: ان
+Result: Wrong
+
+Target letter: ع
+Expected pronunciation: عين
+Recognized text: عين
+Result: Correct
+
+Use this mapping:
+
+ع or ayn → ["عين", "ع"]
+ح or ha → ["حاء", "ح"]
+خ or kha → ["خاء", "خ"]
+غ or ghayn → ["غين", "غ"]
+ق or qaf → ["قاف", "ق"]
+ص or sad → ["صاد", "ص"]
+
+Important:
+The ESP32 code uses Firebase letter keys:
+"ayn", "ha", "kha", "ghayn", "qaf", "sad"
+
+So the comparison function must support both Arabic letters and ESP32 keys.
+
+Add only these helper functions:
+
+function normalizeArabic(text) {
+  return String(text || "")
+    .trim()
+    .replace(/[\u064B-\u065F\u0670]/g, "")
+    .replace(/ـ/g, "")
+    .replace(/[أإآٱ]/g, "ا")
+    .replace(/ة/g, "ه")
+    .replace(/ى/g, "ي")
+    .replace(/\s+/g, " ");
+}
+
+const expectedPronunciations = {
+  "ع": ["عين", "ع"],
+  "ayn": ["عين", "ع"],
+
+  "ح": ["حاء", "ح"],
+  "ha": ["حاء", "ح"],
+
+  "خ": ["خاء", "خ"],
+  "kha": ["خاء", "خ"],
+
+  "غ": ["غين", "غ"],
+  "ghayn": ["غين", "غ"],
+
+  "ق": ["قاف", "ق"],
+  "qaf": ["قاف", "ق"],
+
+  "ص": ["صاد", "ص"],
+  "sad": ["صاد", "ص"]
+};
+
+function checkPronunciation(targetLetter, recognizedText) {
+  const accepted = expectedPronunciations[targetLetter] || [];
+  const normalizedRecognized = normalizeArabic(recognizedText);
+
+  return accepted
+    .map(item => normalizeArabic(item))
+    .some(item => item === normalizedRecognized);
+}
+
+Then inside the existing recognition.onresult function, keep the original code that gets the transcript.
+
+Only add this after the transcript is already received and displayed:
+
+const isCorrect = checkPronunciation(currentLetter || targetLetter || "ع", transcript);
+
+setPronunciationResult(isCorrect ? "correct" : "wrong");
+
+If Firebase is already connected, also write:
+
+/session/current/recognizedText = transcript
+/session/current/result = isCorrect ? "correct" : "wrong"
+/session/current/isCorrect = isCorrect
+
+Do not modify anything else in the microphone flow.

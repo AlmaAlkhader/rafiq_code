@@ -6,11 +6,17 @@ import { IframeEmbed } from "../components/IframeEmbed";
 
 const ACCEPTED: Record<string, string[]> = {
   ع: ["عين", "ع"],
+  ayn: ["عين", "ع"],
   ح: ["حاء", "ح"],
+  ha: ["حاء", "ح"],
   خ: ["خاء", "خ"],
+  kha: ["خاء", "خ"],
   غ: ["غين", "غ"],
+  ghayn: ["غين", "غ"],
   ق: ["قاف", "ق"],
+  qaf: ["قاف", "ق"],
   ص: ["صاد", "ص"],
+  sad: ["صاد", "ص"],
 };
 
 function normalizeArabic(text: unknown): string {
