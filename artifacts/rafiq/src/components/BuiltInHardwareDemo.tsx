@@ -3,7 +3,7 @@ import { onValue, ref, set, update } from "firebase/database";
 import { Mic } from "lucide-react";
 import { db } from "../lib/firebase";
 
-type LetterKey = "ayn" | "ha" | "kha" | "ghayn" | "qaf" | "sad";
+type LetterKey = "ayn" | "kha" | "qaf" | "sad";
 
 type LetterDef = {
   key: LetterKey;
@@ -14,12 +14,34 @@ type LetterDef = {
 };
 
 export const RAFIQ_LETTERS: LetterDef[] = [
-  { key: "ayn", arabic: "ع", label: "AYN", displayName: "Ayn - ع", accepted: ["عين", "ع"] },
-  { key: "ha", arabic: "ح", label: "HA", displayName: "Ha - ح", accepted: ["حاء", "ح"] },
-  { key: "kha", arabic: "خ", label: "KHA", displayName: "Kha - خ", accepted: ["خاء", "خ"] },
-  { key: "ghayn", arabic: "غ", label: "GHAYN", displayName: "Ghayn - غ", accepted: ["غين", "غ"] },
-  { key: "qaf", arabic: "ق", label: "QAF", displayName: "Qaf - ق", accepted: ["قاف", "ق"] },
-  { key: "sad", arabic: "ص", label: "SAD", displayName: "Sad - ص", accepted: ["صاد", "ص"] },
+  {
+    key: "ayn",
+    arabic: "ع",
+    label: "AYN",
+    displayName: "Ayn - ع",
+    accepted: ["عين", "ع", "العين", "حرف عين", "عينه", "عين ا"],
+  },
+  {
+    key: "kha",
+    arabic: "خ",
+    label: "KHA",
+    displayName: "Kha - خ",
+    accepted: ["خاء", "خ", "خا", "حرف خاء", "حرف خ"],
+  },
+  {
+    key: "qaf",
+    arabic: "ق",
+    label: "QAF",
+    displayName: "Qaf - ق",
+    accepted: ["قاف", "ق", "القاف", "حرف قاف", "حرف ق"],
+  },
+  {
+    key: "sad",
+    arabic: "ص",
+    label: "SAD",
+    displayName: "Sad - ص",
+    accepted: ["صاد", "ص", "الصاد", "حرف صاد", "حرف ص"],
+  },
 ];
 
 export function normalizeArabic(text: unknown): string {

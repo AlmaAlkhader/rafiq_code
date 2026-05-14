@@ -2,7 +2,7 @@ import React from 'react';
 import { motion } from 'framer-motion';
 
 export const TabProblem: React.FC = () => {
-  const letters = ["ع", "ح", "خ", "غ", "ق", "ص"];
+  const letters = ["ع", "خ", "ق", "ص"];
 
   return (
     <motion.div
@@ -34,7 +34,7 @@ export const TabProblem: React.FC = () => {
       </div>
       
       <p className="text-center text-muted-foreground text-lg uppercase tracking-widest">
-        These sounds have no equivalent in any other language
+        Four target sounds — no equivalent in any other language
       </p>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

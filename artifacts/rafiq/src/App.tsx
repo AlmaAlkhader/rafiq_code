@@ -6,6 +6,7 @@ import { TabToy } from "./tabs/TabToy";
 import { TabCircuit } from "./tabs/TabCircuit";
 import { TabLiveDemo } from "./tabs/TabLiveDemo";
 import { TabParentApp } from "./tabs/TabParentApp";
+import { TabWhoAreWe } from "./tabs/TabWhoAreWe";
 
 const TABS = [
   { id: "problem", label: "The Problem", Component: TabProblem },
@@ -14,6 +15,7 @@ const TABS = [
   { id: "circuit", label: "The Circuit", Component: TabCircuit },
   { id: "demo", label: "Live Demo", Component: TabLiveDemo },
   { id: "parent", label: "Parent App", Component: TabParentApp },
+  { id: "team", label: "Who Are We", Component: TabWhoAreWe },
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
@@ -75,24 +77,24 @@ function OpeningScreen({ onEnter }: { onEnter: () => void }) {
 function Nav({ active, onChange }: { active: TabId; onChange: (id: TabId) => void }) {
   return (
     <nav className="fixed top-0 left-0 right-0 z-40 bg-[#0a0a1a]/80 backdrop-blur-xl border-b border-primary/20">
-      <div className="max-w-7xl mx-auto px-4 xl:px-6 py-4 flex items-center justify-between gap-3 xl:gap-6">
-        <div className="flex items-baseline gap-2 xl:gap-3 shrink-0">
-          <span className="font-serif text-xl xl:text-2xl text-primary gold-glow tracking-wide">
+      <div className="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center gap-x-2 gap-y-1">
+        <div className="flex items-baseline gap-2 mr-3 shrink-0">
+          <span className="font-serif text-xl text-primary gold-glow tracking-wide">
             Rafiq
           </span>
-          <span className="text-primary/60 text-lg xl:text-xl">—</span>
-          <span className="arabic-font text-xl xl:text-2xl text-primary" dir="rtl">
+          <span className="text-primary/60 text-lg">—</span>
+          <span className="arabic-font text-xl text-primary" dir="rtl">
             رفيق
           </span>
         </div>
-        <div className="flex items-center gap-0.5 xl:gap-2 flex-nowrap justify-end min-w-0">
+        <div className="flex items-center gap-0.5 flex-wrap">
           {TABS.map((tab) => {
             const isActive = tab.id === active;
             return (
               <button
                 key={tab.id}
                 onClick={() => onChange(tab.id)}
-                className={`relative px-2 lg:px-4 py-2 text-xs lg:text-base whitespace-nowrap transition-colors font-medium ${
+                className={`relative px-2.5 py-1.5 text-xs md:text-sm transition-colors font-medium whitespace-nowrap ${
                   isActive
                     ? "text-primary"
                     : "text-muted-foreground hover:text-foreground"
@@ -103,7 +105,7 @@ function Nav({ active, onChange }: { active: TabId; onChange: (id: TabId) => voi
                 {isActive && (
                   <motion.span
                     layoutId="active-tab-underline"
-                    className="absolute bottom-0 left-2 right-2 h-[2px] bg-primary shadow-[0_0_10px_rgba(212,175,55,0.6)]"
+                    className="absolute bottom-0 left-1 right-1 h-[2px] bg-primary shadow-[0_0_10px_rgba(212,175,55,0.6)]"
                   />
                 )}
               </button>
@@ -130,7 +132,7 @@ function App() {
       {entered && (
         <>
           <Nav active={active} onChange={setActive} />
-          <main className="pt-24 px-6">
+          <main style={{ paddingTop: "calc(var(--nav-height) + 16px)", paddingLeft: "1.5rem", paddingRight: "1.5rem" }}>
             <AnimatePresence mode="wait">
               <motion.div
                 key={active}

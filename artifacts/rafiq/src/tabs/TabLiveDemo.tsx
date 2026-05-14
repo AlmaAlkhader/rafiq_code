@@ -384,7 +384,7 @@ function MicDebugTest() {
         <span className="text-xs uppercase tracking-wider text-muted-foreground">
           Try saying:
         </span>
-        {["عين", "حاء", "خاء", "غين", "قاف", "صاد"].map((w) => (
+        {["عين", "خاء", "قاف", "صاد"].map((w) => (
           <span
             key={w}
             className="arabic-font text-xl text-primary px-3 py-1 rounded-md bg-[#05050f] border border-primary/20"

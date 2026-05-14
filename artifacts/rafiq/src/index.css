@@ -42,6 +42,7 @@
 }
 
 :root {
+  --nav-height: 112px; /* worst-case two-row nav height — keeps content clear */
   --background: 240 44% 7%; /* Dark Navy #0a0a1a */
   --foreground: 0 0% 98%;
 
