@@ -7,14 +7,14 @@ const TEAM = [
     year: "2nd-year",
     dept: "Computer Engineering",
     uni: "Birzeit University",
-    bio: "Alma leads the hardware and embedded systems side of Rafiq — from ESP32 firmware to the physical toy design. She is passionate about making technology accessible and tangible for young children.",
+    bio: "Alma leads the hardware and embedded systems side of Rafiq — from ESP32 firmware to the physical toy design — and also built the parent dashboard and this showcase presentation website. She is passionate about making technology accessible and tangible for young children.",
   },
   {
     name: "Joud Thaher",
     year: "4th-year",
     dept: "Computer Engineering",
     uni: "Birzeit University",
-    bio: "Joud drives the AI and software layer — the speech recognition bridge, Firebase integration, and the parent dashboard. She believes AI should serve real community needs, starting with Arabic literacy.",
+    bio: "Joud drives the AI and software layer — the speech recognition bridge and Firebase integration. She believes AI should serve real community needs, starting with Arabic literacy.",
   },
 ];
 
