@@ -375,6 +375,8 @@ function TftOverlay({ state, letter, letterIndex, total, score }: FaceProps) {
 // percentages sit over the actual hardware in the photo: the black ILI9341
 // area, the breadboard push button, and the INMP441 mic module. Adjust here
 // only if the image changes.
+const MAX_WRONG_ATTEMPTS_PER_LETTER = 3;
+
 const OVERLAYS = {
   tft: { left: 10.7, top: 29.0, width: 16.4, height: 42.0 },
   button: { left: 32.4, top: 51.4, width: 8.8, height: 10.4 },
@@ -411,6 +413,7 @@ export const BuiltInHardwareDemo: React.FC = () => {
   const indexRef = useRef(0);
   const scoreRef = useRef(0);
   const processedIndexRef = useRef<number>(-1);
+  const wrongAttemptsRef = useRef<number>(0);
   const advanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
@@ -476,18 +479,65 @@ export const BuiltInHardwareDemo: React.FC = () => {
     if (resetTimer.current) clearTimeout(resetTimer.current);
 
     if (!correct) {
-      // Wrong answer — show feedback, then return the SAME letter to listening.
-      // No score write, no results write, no advance.
+      // Wrong answer — show feedback, then return the SAME letter to listening,
+      // unless we've hit the per-letter retry cap, in which case skip ahead.
+      wrongAttemptsRef.current += 1;
+      const reachedCap =
+        wrongAttemptsRef.current >= MAX_WRONG_ATTEMPTS_PER_LETTER;
+
       update(ref(db, "/session/current"), {
         recognizedText: transcript,
         result: "wrong",
         isCorrect: false,
-        status: "wrong_try_again",
+        status: reachedCap ? "skipped" : "wrong_try_again",
+        attempts: wrongAttemptsRef.current,
+        maxAttempts: MAX_WRONG_ATTEMPTS_PER_LETTER,
       });
       setLastFbPath("/session/current");
 
       setEspState("wrong");
       speakFeedback("wrong", voiceModeRef.current);
+
+      if (reachedCap) {
+        // Record the skipped letter and advance to the next one.
+        set(ref(db, `/session/results/${idx}`), {
+          letter: def.key,
+          letterArabic: def.arabic,
+          expected: def.accepted[0],
+          recognizedText: transcript,
+          correct: false,
+          skipped: true,
+          attempts: wrongAttemptsRef.current,
+        });
+        setLastFbPath(`/session/results/${idx}`);
+
+        advanceTimer.current = setTimeout(() => {
+          wrongAttemptsRef.current = 0;
+          const nextIdx = idx + 1;
+          if (nextIdx >= letters.length) {
+            set(ref(db, "/session/summary"), {
+              complete: true,
+              score: scoreRef.current,
+              total: letters.length,
+            });
+            setLastFbPath("/session/summary");
+            setEspState("score");
+            resetTimer.current = setTimeout(() => {
+              setEspState("waiting");
+              setSessionLetters([]);
+              setLetterIndex(0);
+              processedIndexRef.current = -1;
+            }, 3500);
+          } else {
+            processedIndexRef.current = -1;
+            setLetterIndex(nextIdx);
+            writeCurrentLetter(letters[nextIdx], nextIdx, letters.length);
+            setEspState("listening");
+            setRecognizedText("");
+          }
+        }, 1500);
+        return;
+      }
 
       advanceTimer.current = setTimeout(() => {
         // Reset the per-attempt guard so the same index can be scored again.
@@ -504,6 +554,8 @@ export const BuiltInHardwareDemo: React.FC = () => {
           isCorrect: null,
           index: idx + 1,
           total: letters.length,
+          attempts: wrongAttemptsRef.current,
+          maxAttempts: MAX_WRONG_ATTEMPTS_PER_LETTER,
         });
         setLastFbPath("/session/current");
         setEspState("listening");
@@ -540,6 +592,7 @@ export const BuiltInHardwareDemo: React.FC = () => {
     speakFeedback("correct", voiceModeRef.current);
 
     advanceTimer.current = setTimeout(() => {
+      wrongAttemptsRef.current = 0;
       const nextIdx = idx + 1;
       if (nextIdx >= letters.length) {
         set(ref(db, "/session/summary"), {
@@ -592,6 +645,7 @@ export const BuiltInHardwareDemo: React.FC = () => {
     setLetterIndex(0);
     setScore(0);
     processedIndexRef.current = -1;
+    wrongAttemptsRef.current = 0;
     writeCurrentLetter(letters[0], 0, letters.length);
     setEspState("listening");
   };
