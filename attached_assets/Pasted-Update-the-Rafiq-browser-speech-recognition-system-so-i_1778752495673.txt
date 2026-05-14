@@ -1,0 +1,70 @@
+Update the Rafiq browser speech recognition system so it checks whether the recognized pronunciation matches the expected pronunciation of the target Arabic letter.
+
+Current behavior:
+The app listens and shows what speech recognition hears.
+
+New behavior:
+After speech recognition returns text, compare the recognized text with the expected pronunciation of the current target letter. If it matches, mark the result as true/correct. If it does not match, mark it as false/wrong.
+
+Important:
+Do not compare only the written letter. The child is saying the letter name.
+
+Use this mapping:
+
+ع → accepted: ["عين", "ع"]
+ح → accepted: ["حاء", "ح"]
+خ → accepted: ["خاء", "خ"]
+غ → accepted: ["غين", "غ"]
+ق → accepted: ["قاف", "ق"]
+ص → accepted: ["صاد", "ص"]
+
+Example:
+If the target letter is "ع" and speech recognition returns "ان", this is wrong.
+If the target letter is "ع" and speech recognition returns "عين", this is correct.
+
+Implementation requirements:
+
+1. Add a function normalizeArabic(text):
+   - Convert text to string
+   - Trim spaces
+   - Remove Arabic tashkeel/diacritics
+   - Remove tatweel ـ
+   - Normalize Arabic letter variants:
+     أ إ آ ٱ → ا
+     ة → ه
+     ى → ي
+   - Remove extra spaces
+
+2. Add a function checkPronunciation(targetLetter, recognizedText):
+   - Normalize the recognized text
+   - Get the accepted pronunciations for the target letter
+   - Normalize all accepted pronunciations
+   - Return true if recognized text exactly matches one of the accepted values
+   - Otherwise return false
+
+3. After speech recognition returns the transcript:
+   - Display the recognized text
+   - Run checkPronunciation(currentLetter, transcript)
+   - If true:
+       write "correct" to /session/current/result
+       write true to /session/current/isCorrect
+       show green "Correct"
+       increment /session/score
+   - If false:
+       write "wrong" to /session/current/result
+       write false to /session/current/isCorrect
+       show red "Wrong"
+       do not increment score
+
+4. Keep /session/current/result as "correct" or "wrong" because the ESP32/Wokwi simulation may already depend on those string values.
+5. Also add /session/current/isCorrect as a boolean for cleaner logic.
+
+6. Show this in the UI:
+   - Target letter
+   - Expected pronunciation
+   - Recognized speech
+   - Result: Correct / Wrong
+
+7. If there is no current target letter in Firebase, default to "ع".
+
+8. Do not remove the existing Firebase live cards, simulation buttons, or Python Bridge explanation.

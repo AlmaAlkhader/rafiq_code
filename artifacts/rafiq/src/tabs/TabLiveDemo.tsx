@@ -13,23 +13,21 @@ const ACCEPTED: Record<string, string[]> = {
   ص: ["صاد", "ص"],
 };
 
-function normalizeArabic(text: string): string {
-  return text
-    .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
-    .replace(/[إأآا]/g, "ا")
-    .replace(/ى/g, "ي")
-    .replace(/ة/g, "ه")
+function normalizeArabic(text: unknown): string {
+  return String(text || "")
     .trim()
-    .toLowerCase();
+    .replace(/[\u064B-\u065F\u0670]/g, "")
+    .replace(/ـ/g, "")
+    .replace(/[أإآٱ]/g, "ا")
+    .replace(/ة/g, "ه")
+    .replace(/ى/g, "ي")
+    .replace(/\s+/g, " ");
 }
 
-function matches(recognized: string, target: string): boolean {
-  const norm = normalizeArabic(recognized);
-  const accepted = ACCEPTED[target] ?? [target];
-  return accepted.some((a) => {
-    const na = normalizeArabic(a);
-    return norm === na || norm.includes(na);
-  });
+function checkPronunciation(targetLetter: string, recognizedText: string): boolean {
+  const normalizedRecognized = normalizeArabic(recognizedText);
+  const accepted = ACCEPTED[targetLetter] ?? [];
+  return accepted.map((w) => normalizeArabic(w)).some((w) => normalizedRecognized === w);
 }
 
 type SpeechRecognitionLike = {
@@ -526,10 +524,16 @@ export const TabLiveDemo: React.FC = () => {
     rec.onresult = (e) => {
       const transcript = e.results[0]?.[0]?.transcript ?? "";
       setRecognized(transcript);
-      const ok = matches(transcript, target);
+      const ok = checkPronunciation(target, transcript);
       const newResult: "correct" | "wrong" = ok ? "correct" : "wrong";
       setSpeechResult(newResult);
-      update(ref(db, "/session/current"), { result: newResult, status: "done" });
+      update(ref(db, "/session/current"), {
+        letter: target,
+        recognizedText: transcript,
+        result: newResult,
+        isCorrect: ok,
+        status: "completed",
+      });
       if (ok) {
         runTransaction(ref(db, "/session/score"), (curr) => {
           if (curr === null || curr === undefined) return 1;
@@ -544,7 +548,11 @@ export const TabLiveDemo: React.FC = () => {
     rec.onerror = (e) => {
       setSpeechError(`Speech recognition error: ${e.error}`);
       setSpeechResult("wrong");
-      update(ref(db, "/session/current"), { result: "wrong", status: "done" });
+      update(ref(db, "/session/current"), {
+        result: "wrong",
+        isCorrect: false,
+        status: "completed",
+      });
     };
     rec.onend = () => {
       setListening(false);
@@ -591,7 +599,7 @@ export const TabLiveDemo: React.FC = () => {
           Browser Speech Recognition Demo
         </h3>
         <div className="bg-card border border-border rounded-xl p-6 space-y-5">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             <div className="bg-[#05050f] border border-border rounded-lg p-5">
               <div className="text-xs uppercase tracking-wider text-muted-foreground mb-3">
                 Target letter
@@ -602,6 +610,25 @@ export const TabLiveDemo: React.FC = () => {
                 data-testid="speech-target"
               >
                 {letter || "ع"}
+              </div>
+            </div>
+            <div className="bg-[#05050f] border border-border rounded-lg p-5">
+              <div className="text-xs uppercase tracking-wider text-muted-foreground mb-3">
+                Expected pronunciation
+              </div>
+              <div
+                className="arabic-font text-2xl text-primary text-center flex flex-wrap gap-2 justify-center items-center min-h-[3rem]"
+                dir="rtl"
+                data-testid="speech-expected"
+              >
+                {(ACCEPTED[letter || "ع"] ?? []).map((w) => (
+                  <span
+                    key={w}
+                    className="px-2 py-1 rounded bg-primary/10 border border-primary/30"
+                  >
+                    {w}
+                  </span>
+                ))}
               </div>
             </div>
             <div className="bg-[#05050f] border border-border rounded-lg p-5">
