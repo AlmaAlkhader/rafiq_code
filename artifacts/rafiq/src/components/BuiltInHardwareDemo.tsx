@@ -463,8 +463,8 @@ export const BuiltInHardwareDemo: React.FC = () => {
     });
   };
 
-  const handleResult = (correct: boolean, transcript: string) => {
-    const idx = indexRef.current;
+  const handleResult = (correct: boolean, transcript: string, lockedIndex: number) => {
+    const idx = lockedIndex;
     if (processedIndexRef.current === idx) return;
     processedIndexRef.current = idx;
 
@@ -472,13 +472,55 @@ export const BuiltInHardwareDemo: React.FC = () => {
     const def = letters[idx];
     if (!def) return;
 
-    const newScore = correct ? scoreRef.current + 1 : scoreRef.current;
-    if (correct) setScore(newScore);
+    if (advanceTimer.current) clearTimeout(advanceTimer.current);
+    if (resetTimer.current) clearTimeout(resetTimer.current);
+
+    if (!correct) {
+      // Wrong answer — show feedback, then return the SAME letter to listening.
+      // No score write, no results write, no advance.
+      update(ref(db, "/session/current"), {
+        recognizedText: transcript,
+        result: "wrong",
+        isCorrect: false,
+        status: "wrong_try_again",
+      });
+      setLastFbPath("/session/current");
+
+      setEspState("wrong");
+      speakFeedback("wrong", voiceModeRef.current);
+
+      advanceTimer.current = setTimeout(() => {
+        // Reset the per-attempt guard so the same index can be scored again.
+        processedIndexRef.current = -1;
+        // Re-write the same letter as a fresh listening node.
+        set(ref(db, "/session/current"), {
+          letter: def.key,
+          letterArabic: def.arabic,
+          letterLabel: def.label,
+          expected: def.accepted[0],
+          status: "listening",
+          result: "pending",
+          recognizedText: "",
+          isCorrect: null,
+          index: idx + 1,
+          total: letters.length,
+        });
+        setLastFbPath("/session/current");
+        setEspState("listening");
+        setRecognizedText("");
+        // letterIndex stays unchanged — same letter stays active.
+      }, 1500);
+      return;
+    }
+
+    // Correct answer — record result, bump score, advance.
+    const newScore = scoreRef.current + 1;
+    setScore(newScore);
 
     update(ref(db, "/session/current"), {
       recognizedText: transcript,
-      result: correct ? "correct" : "wrong",
-      isCorrect: correct,
+      result: "correct",
+      isCorrect: true,
       status: "completed",
     });
     set(ref(db, `/session/results/${idx}`), {
@@ -486,18 +528,17 @@ export const BuiltInHardwareDemo: React.FC = () => {
       letterArabic: def.arabic,
       expected: def.accepted[0],
       recognizedText: transcript,
-      correct,
+      correct: true,
     });
     set(ref(db, "/session/score"), newScore);
     setLastFbPath(`/session/results/${idx}`);
 
-    setEspState(correct ? "correct" : "wrong");
+    setEspState("correct");
 
     // Voice feedback runs only after result is decided and after the mic is
     // no longer listening, so it cannot interfere with recognition.
-    speakFeedback(correct ? "correct" : "wrong", voiceModeRef.current);
+    speakFeedback("correct", voiceModeRef.current);
 
-    if (advanceTimer.current) clearTimeout(advanceTimer.current);
     advanceTimer.current = setTimeout(() => {
       const nextIdx = idx + 1;
       if (nextIdx >= letters.length) {
@@ -508,7 +549,6 @@ export const BuiltInHardwareDemo: React.FC = () => {
         });
         setLastFbPath("/session/summary");
         setEspState("score");
-        if (resetTimer.current) clearTimeout(resetTimer.current);
         resetTimer.current = setTimeout(() => {
           setEspState("waiting");
           setSessionLetters([]);
@@ -647,7 +687,7 @@ export const BuiltInHardwareDemo: React.FC = () => {
         normalizedTranscript: normalized,
         result: isCorrect,
       });
-      handleResult(isCorrect, transcript);
+      handleResult(isCorrect, transcript, lockedIndex);
     };
 
     rec.onspeechend = () => {
