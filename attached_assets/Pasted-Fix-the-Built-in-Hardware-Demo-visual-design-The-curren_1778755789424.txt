@@ -1,0 +1,87 @@
+Fix the Built-in Hardware Demo visual design.
+
+The current ESP32, TFT screen, and button look like fake cartoon shapes. I do NOT want that.
+
+Use the uploaded circuit image as the actual hardware background:
+public/circuit_image.png
+
+This image already contains the realistic-looking components:
+- ESP32 board
+- ILI9341 TFT screen
+- push button
+- INMP441 microphone
+- DFPlayer Mini
+- speaker
+- LiPo battery
+- TP4056 charging module
+- wires
+
+Do not redraw fake components with CSS.
+
+New approach:
+1. Show circuit_image.png as the main hardware scene.
+2. Make it responsive and fit nicely inside the Live Demo section.
+3. Add transparent clickable overlays on top of the real components in the image:
+   - overlay on the physical push button
+   - overlay on the microphone module
+   - overlay on the TFT screen area
+
+Functional overlays:
+
+A. Push button overlay:
+- Place it exactly over the push button in the image.
+- Cursor should become pointer.
+- On hover, show a small label: "Press to Start"
+- On click:
+  - clear old Firebase session data
+  - start a new 3-letter session
+  - choose the first letter
+  - write it to Firebase
+  - change the session state to listening
+
+B. Microphone overlay:
+- Place it exactly over the INMP441 microphone module in the image.
+- Cursor should become pointer.
+- On hover, show: "Click to speak"
+- Only works during listening state.
+- When clicked:
+  - start the existing working browser speech recognition
+  - do NOT modify the speech recognition logic
+  - after transcript is received, compare it with the expected pronunciation
+  - write correct/wrong to Firebase
+
+C. TFT screen overlay:
+- Place it exactly over the black ILI9341 display area in the image.
+- On top of that screen area, render the live Rafiq face/session UI.
+- The screen overlay should cover only the black TFT screen area, not the red board frame.
+- It should show:
+  - idle face before session
+  - current letter during listening
+  - happy face when correct
+  - sad face when wrong
+  - final score at the end
+
+Important:
+The hardware background should still look like the real circuit image.
+Only the TFT screen content should be dynamically rendered.
+The button and microphone should remain visually the real components from the image, but with invisible clickable overlays.
+
+Remove the fake CSS-drawn ESP32 board, fake button, and fake wires.
+
+Keep a small side panel below or beside the image called:
+"Live Session State"
+
+Show:
+- Session status
+- Current letter
+- Expected pronunciation
+- Recognized speech
+- Result
+- Score
+
+Do not break the working microphone recognition.
+Do not change how transcript is captured.
+Only connect the existing working recognition result to the unified session flow.
+
+The final demo should look like:
+a real circuit image + interactive hotspots + live TFT screen overlay.

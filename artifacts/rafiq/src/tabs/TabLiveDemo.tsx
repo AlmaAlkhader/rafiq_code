@@ -137,18 +137,12 @@ function FirebaseDebugPanel() {
     update(ref(db, "/session/current"), { result: "correct" });
   const simulateWrong = () =>
     update(ref(db, "/session/current"), { result: "wrong" });
-  const startSession = () =>
-    set(ref(db, "/session/current"), {
-      letter: "ع",
-      status: "listening",
-      result: "pending",
-    });
-  const reset = () =>
-    set(ref(db, "/session/current"), {
-      letter: "",
-      status: "idle",
-      result: "idle",
-    });
+  const reset = () => {
+    set(ref(db, "/session/current"), null);
+    set(ref(db, "/session/results"), null);
+    set(ref(db, "/session/summary"), null);
+    set(ref(db, "/session/score"), 0);
+  };
 
   const statusColor =
     status === "listening"
@@ -221,13 +215,6 @@ function FirebaseDebugPanel() {
           data-testid="button-simulate-wrong"
         >
           Simulate Wrong ❌
-        </button>
-        <button
-          onClick={startSession}
-          className="px-4 py-2 rounded-lg bg-primary/80 text-primary-foreground hover:brightness-110 transition-all text-sm"
-          data-testid="button-start-session"
-        >
-          Start Session
         </button>
         <button
           onClick={reset}
@@ -511,45 +498,67 @@ function MicDebugTest() {
 export const TabLiveDemo: React.FC = () => {
   return (
     <div className="max-w-7xl mx-auto space-y-10 pb-20">
-      {/* Primary: unified live toy demo */}
-      <BuiltInHardwareDemo />
+      <header className="space-y-2">
+        <h2 className="text-3xl md:text-4xl font-serif text-primary gold-glow">
+          Embedded Toy Live Demo
+        </h2>
+        <p className="text-sm text-muted-foreground max-w-3xl">
+          Wokwi simulates the ESP32 hardware. The Replit AI Bridge runs the speech
+          recognition flow. Firebase connects both sides — the system is an embedded
+          AI toy, not just a web app.
+        </p>
+      </header>
 
-      {/* Optional / debug sections */}
-      <Collapsible
-        title="Advanced Hardware Simulation Backup"
-        subtitle="Run the original ESP32 firmware in Wokwi (online simulator)."
-      >
+      {/* 1. Wokwi (visible, near the top) */}
+      <section className="space-y-3">
+        <h3 className="text-2xl font-serif text-primary">
+          Live ESP32 Simulation — Wokwi
+        </h3>
+        <p className="text-sm text-muted-foreground">
+          This is the ESP32 hardware simulation. If Wokwi takes time to build, use
+          the integrated Replit demo below.
+        </p>
         <IframeEmbed
           src="https://wokwi.com/projects/463626809744230401"
           className="h-[500px]"
           title="Wokwi ESP32 simulation"
         />
-        <p className="text-sm text-muted-foreground italic">
-          Press the green play button in the simulator, then use the in-sim button.
-          Falls back to the unified demo above if Wokwi cannot boot.
+      </section>
+
+      {/* 2 + 3. Integrated Replit demo + Live Session State */}
+      <BuiltInHardwareDemo />
+
+      {/* Developer / Backup Tools */}
+      <section className="space-y-3">
+        <h3 className="text-xl font-serif text-primary/80">
+          Developer / Backup Tools
+        </h3>
+        <p className="text-sm text-muted-foreground">
+          Manual overrides and debug helpers — not needed during the live demo.
         </p>
-      </Collapsible>
+        <div className="space-y-3">
+          <Collapsible
+            title="Manual Firebase Controls"
+            subtitle="Simulate Correct / Wrong / Start / Reset and raw Firebase debug cards."
+          >
+            <FirebaseDebugPanel />
+          </Collapsible>
 
-      <Collapsible
-        title="Mic Debug Test"
-        subtitle="Raw Web Speech API transcripts in Arabic and English."
-      >
-        <MicDebugTest />
-      </Collapsible>
+          <Collapsible
+            title="Standalone Microphone Test"
+            subtitle="Raw Web Speech API transcripts in Arabic and English."
+          >
+            <MicDebugTest />
+          </Collapsible>
 
-      <Collapsible
-        title="Manual Firebase Controls"
-        subtitle="Override the live cards directly — used only when debugging."
-      >
-        <FirebaseDebugPanel />
-      </Collapsible>
-
-      <Collapsible
-        title="Python Bridge Script — real hardware/laptop version"
-        subtitle="Reference: how the on-stage hardware listens via INMP441 and Google STT."
-      >
-        <PythonBlock code={PYTHON_CODE} />
-      </Collapsible>
+          <Collapsible
+            title="Python Bridge Script — real hardware/laptop version"
+            subtitle="Reference: how the on-stage hardware listens via INMP441 and Google STT."
+          >
+            <PythonBlock code={PYTHON_CODE} />
+          </Collapsible>
+        </div>
+      </section>
     </div>
   );
 };

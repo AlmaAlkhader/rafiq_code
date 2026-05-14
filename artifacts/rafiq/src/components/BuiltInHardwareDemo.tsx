@@ -100,9 +100,6 @@ type SpeechRecognitionLike = {
   onend: (() => void) | null;
 };
 
-const TFT_W = 320;
-const TFT_H = 240;
-
 type FaceProps = {
   state: EspState;
   letter: LetterDef | null;
@@ -111,93 +108,94 @@ type FaceProps = {
   score: number;
 };
 
-function TftScreen({ state, letter, letterIndex, total, score }: FaceProps) {
+/**
+ * The TFT overlay fits whatever box it's placed in (the black ILI9341 area
+ * on the circuit image). Content is sized in % so it scales with the image.
+ */
+function TftOverlay({ state, letter, letterIndex, total, score }: FaceProps) {
   return (
     <div
-      className="relative overflow-hidden rounded-[6px]"
+      className="w-full h-full flex flex-col items-center justify-between overflow-hidden"
       style={{
-        width: TFT_W,
-        height: TFT_H,
         background: "#fff8ec",
-        boxShadow:
-          "inset 0 0 24px rgba(212,175,55,0.18), 0 0 30px rgba(212,175,55,0.25)",
-        fontFamily: "monospace",
         color: "#2a1f00",
+        fontFamily: "monospace",
+        padding: "6%",
+        boxShadow: "inset 0 0 12px rgba(212,175,55,0.18)",
       }}
       data-testid="tft-screen"
     >
       {state === "waiting" && (
-        <div className="w-full h-full flex flex-col items-center justify-between py-4">
-          <div className="text-[14px] font-bold tracking-wider">Press to Start!</div>
+        <>
+          <div className="text-[11px] font-bold tracking-wider">Press to Start!</div>
           <NeutralFace />
-          <div className="text-[12px] tracking-wider">Rafiq · Arabic Coach</div>
-        </div>
+          <div className="text-[10px] tracking-wider">Rafiq · Arabic Coach</div>
+        </>
       )}
 
       {state === "listening" && letter && (
-        <div className="w-full h-full flex flex-col items-center justify-between py-3 px-3">
-          <div className="text-[13px] font-bold tracking-wider">
-            Letter {letterIndex + 1} of {total}
+        <>
+          <div className="text-[10px] font-bold tracking-wider">
+            Letter {letterIndex + 1} / {total}
           </div>
           <ListeningFace />
-          <div className="flex items-center gap-3">
-            <div
-              className="text-[28px] font-extrabold tracking-widest"
-              style={{ color: "#a0791a" }}
-            >
-              {letter.label}
-            </div>
-            <div
-              className="text-[44px] font-black"
-              dir="rtl"
-              style={{ color: "#a0791a", lineHeight: 1 }}
-            >
-              {letter.arabic}
-            </div>
+          <div
+            className="text-[34px] font-black leading-none"
+            dir="rtl"
+            style={{ color: "#a0791a" }}
+          >
+            {letter.arabic}
           </div>
-          <div className="text-[10px] opacity-70">Press mic and speak</div>
-        </div>
+          <div
+            className="text-[14px] font-extrabold tracking-widest"
+            style={{ color: "#a0791a" }}
+          >
+            {letter.label}
+          </div>
+          <div className="text-[8px] opacity-70">Press mic and speak</div>
+        </>
       )}
 
       {state === "correct" && (
-        <div className="w-full h-full flex flex-col items-center justify-between py-4 relative">
-          <div className="absolute top-2 right-3 text-[12px] font-bold">
-            {score}/{total}
-          </div>
-          <div className="text-[18px] font-extrabold" style={{ color: "#0a7a3a" }}>
+        <>
+          <div className="text-[12px] font-extrabold" style={{ color: "#0a7a3a" }}>
             Correct!
           </div>
           <HappyFace />
-          <div className="text-[11px] opacity-70">Great pronunciation</div>
-        </div>
+          <div className="text-[10px] font-bold">
+            {score}/{total}
+          </div>
+        </>
       )}
 
       {state === "wrong" && (
-        <div className="w-full h-full flex flex-col items-center justify-between py-4 relative">
-          <div className="absolute top-2 right-3 text-[12px] font-bold">
-            {score}/{total}
-          </div>
-          <div className="text-[18px] font-extrabold" style={{ color: "#a01a1a" }}>
+        <>
+          <div className="text-[12px] font-extrabold" style={{ color: "#a01a1a" }}>
             Try again!
           </div>
           <SadFace />
-          <div className="text-[11px] opacity-70">Listen and repeat</div>
-        </div>
+          <div className="text-[10px] font-bold">
+            {score}/{total}
+          </div>
+        </>
       )}
 
       {state === "score" && (
-        <div className="w-full h-full flex flex-col items-center justify-between py-3">
-          <div className="text-[16px] font-extrabold">Well done!</div>
-          <div className="flex flex-col items-center gap-1">
-            <div className="text-[26px] font-black" style={{ color: "#a0791a" }}>
-              Score: {score} / {total}
-            </div>
-            <div className="text-[14px]">{tierFor(score)}</div>
+        <>
+          <div className="text-[11px] font-extrabold">Well done!</div>
+          <div
+            className="text-[18px] font-black text-center leading-tight"
+            style={{ color: "#a0791a" }}
+          >
+            Score
+            <br />
+            {score} / {total}
           </div>
-          <div className="text-[26px] tracking-widest" style={{ color: "#d4af37" }}>
+          <div className="text-[10px]">{tierFor(score)}</div>
+          <div className="text-[14px] tracking-widest" style={{ color: "#d4af37" }}>
             {Array.from({ length: total }).map((_, i) => (i < score ? "★" : "☆")).join(" ")}
           </div>
-        </div>
+        </>
       )}
     </div>
   );
@@ -205,7 +203,7 @@ function TftScreen({ state, letter, letterIndex, total, score }: FaceProps) {
 
 function NeutralFace() {
   return (
-    <svg width="120" height="90" viewBox="0 0 120 90">
+    <svg width="60%" viewBox="0 0 120 90">
       <circle cx="40" cy="35" r="6" fill="#2a1f00" />
       <circle cx="80" cy="35" r="6" fill="#2a1f00" />
       <line x1="45" y1="65" x2="75" y2="65" stroke="#2a1f00" strokeWidth="3" strokeLinecap="round" />
@@ -214,7 +212,7 @@ function NeutralFace() {
 }
 function ListeningFace() {
   return (
-    <svg width="140" height="80" viewBox="0 0 140 90">
+    <svg width="55%" viewBox="0 0 140 90">
       <circle cx="48" cy="35" r="9" fill="#fff" stroke="#2a1f00" strokeWidth="2.5" />
       <circle cx="48" cy="35" r="4" fill="#2a1f00" />
       <circle cx="92" cy="35" r="9" fill="#fff" stroke="#2a1f00" strokeWidth="2.5" />
@@ -226,7 +224,7 @@ function ListeningFace() {
 }
 function HappyFace() {
   return (
-    <svg width="140" height="90" viewBox="0 0 140 90">
+    <svg width="60%" viewBox="0 0 140 90">
       <path d="M 38 32 Q 48 22 58 32" stroke="#2a1f00" strokeWidth="3" fill="none" strokeLinecap="round" />
       <path d="M 82 32 Q 92 22 102 32" stroke="#2a1f00" strokeWidth="3" fill="none" strokeLinecap="round" />
       <path d="M 42 58 Q 70 82 98 58" stroke="#0a7a3a" strokeWidth="4" fill="none" strokeLinecap="round" />
@@ -235,7 +233,7 @@ function HappyFace() {
 }
 function SadFace() {
   return (
-    <svg width="140" height="90" viewBox="0 0 140 90">
+    <svg width="60%" viewBox="0 0 140 90">
       <path d="M 38 38 Q 48 28 58 38" stroke="#2a1f00" strokeWidth="3" fill="none" strokeLinecap="round" />
       <path d="M 82 38 Q 92 28 102 38" stroke="#2a1f00" strokeWidth="3" fill="none" strokeLinecap="round" />
       <circle cx="55" cy="45" r="2" fill="#3a8fd6" />
@@ -244,6 +242,18 @@ function SadFace() {
     </svg>
   );
 }
+
+// ---------- Overlay positions on circuit_image.png (% of image box) ----------
+// These are tuned to the uploaded Cirkit Designer schematic. If the image is
+// swapped, re-tune by inspecting it with the browser inspector.
+const OVERLAYS = {
+  // Black ILI9341 screen area inside the red bezel
+  tft: { left: 10.7, top: 28.8, width: 17.5, height: 43 },
+  // Push button on breadboard (gray square + brown plunger)
+  button: { left: 32.2, top: 51.0, width: 9.5, height: 11 },
+  // INMP441 microphone module bottom-right
+  mic: { left: 81.0, top: 77.5, width: 13, height: 13.5 },
+};
 
 export const BuiltInHardwareDemo: React.FC = () => {
   const [espState, setEspState] = useState<EspState>("waiting");
@@ -378,8 +388,6 @@ export const BuiltInHardwareDemo: React.FC = () => {
   };
 
   const startSession = () => {
-    // Don't allow restart while a session is mid-flight; only "waiting" or
-    // post-game "score" screens may begin a new session.
     if (stateRef.current !== "waiting" && stateRef.current !== "score") {
       setMicHint("Session in progress — finish the current letters first.");
       setTimeout(() => setMicHint(""), 2200);
@@ -398,7 +406,6 @@ export const BuiltInHardwareDemo: React.FC = () => {
     setPressed(true);
     setTimeout(() => setPressed(false), 180);
 
-    // Clear previous Firebase session values
     set(ref(db, "/session/current"), null);
     set(ref(db, "/session/results"), null);
     set(ref(db, "/session/summary"), null);
@@ -475,381 +482,153 @@ export const BuiltInHardwareDemo: React.FC = () => {
           : "result";
 
   return (
-    <section className="space-y-4">
-      <div className="flex items-baseline justify-between gap-4 flex-wrap">
-        <h3 className="text-2xl font-serif text-primary gold-glow">
-          Rafiq Live Toy Demo
-        </h3>
-        <p className="text-sm text-muted-foreground flex-1 min-w-[200px]">
-          Press the toy button → letter appears → speak into the mic → AI checks → face reacts.
-        </p>
-        <div
-          className="inline-flex items-center gap-2 bg-[#05050f] border border-border rounded-lg px-3 py-1.5"
-          data-testid="voice-toggle"
-        >
-          <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
-            Voice
-          </span>
-          {(["en", "ar", "off"] as VoiceMode[]).map((m) => (
-            <button
-              key={m}
-              onClick={() => {
-                setVoiceMode(m);
-                if (m === "off" && typeof window !== "undefined" && "speechSynthesis" in window) {
-                  window.speechSynthesis.cancel();
-                }
-              }}
-              className={`text-xs px-2 py-1 rounded font-mono transition-colors ${
-                voiceMode === m
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:text-primary"
-              }`}
-              data-testid={`button-voice-${m}`}
-            >
-              {m === "en" ? "English" : m === "ar" ? "العربية" : "Off"}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Hardware Scene */}
-        <div className="lg:col-span-2 bg-card border border-border rounded-xl p-6 relative overflow-hidden">
+    <div className="space-y-8">
+      {/* Section: Integrated demo (image + overlays) */}
+      <section className="space-y-4">
+        <div className="flex items-baseline justify-between gap-4 flex-wrap">
+          <h3 className="text-2xl font-serif text-primary gold-glow">
+            Integrated Rafiq Demo — Replit AI Bridge
+          </h3>
           <div
-            className="relative mx-auto"
-            style={{ width: 720, maxWidth: "100%", height: 540 }}
+            className="inline-flex items-center gap-2 bg-[#05050f] border border-border rounded-lg px-3 py-1.5"
+            data-testid="voice-toggle"
           >
-            {/* Wires layer */}
-            <svg
-              className="absolute inset-0 pointer-events-none"
-              viewBox="0 0 720 540"
-              width="100%"
-              height="100%"
-            >
-              {/* TFT wires */}
-              <path d="M 220 220 C 280 200, 340 160, 400 130" stroke="#3a8fd6" strokeWidth="3" fill="none" />
-              <path d="M 220 240 C 290 230, 360 200, 410 170" stroke="#d44a4a" strokeWidth="3" fill="none" />
-              <path d="M 220 260 C 280 280, 340 290, 380 280" stroke="#e8c14a" strokeWidth="3" fill="none" />
-              <path d="M 220 280 C 260 300, 300 310, 340 310" stroke="#9aa0a6" strokeWidth="3" fill="none" />
-              {/* Button wire */}
-              <path d="M 220 320 C 200 360, 240 400, 300 410" stroke="#7ad67a" strokeWidth="3" fill="none" />
-              {/* Mic wire */}
-              <path d="M 220 200 C 180 160, 160 110, 130 80" stroke="#c884f0" strokeWidth="3" fill="none" />
-              {/* DFPlayer wires */}
-              <path d="M 220 300 C 350 360, 470 400, 560 380" stroke="#f08a3a" strokeWidth="3" fill="none" />
-              <path d="M 220 320 C 360 380, 480 420, 560 410" stroke="#3ad6c4" strokeWidth="3" fill="none" />
-              {/* Speaker wires */}
-              <path d="M 600 410 C 640 420, 660 440, 660 460" stroke="#9aa0a6" strokeWidth="3" fill="none" />
-              <path d="M 620 410 C 660 415, 680 430, 680 460" stroke="#9aa0a6" strokeWidth="3" fill="none" />
-              {/* TP4056 → battery */}
-              <path d="M 460 70 C 500 60, 540 50, 580 50" stroke="#d44a4a" strokeWidth="3" fill="none" />
-              <path d="M 460 90 C 500 100, 540 110, 580 90" stroke="#2a2a2a" strokeWidth="3" fill="none" />
-              {/* TP4056 → ESP32 power */}
-              <path d="M 410 100 C 320 130, 260 160, 220 200" stroke="#d44a4a" strokeWidth="3" fill="none" />
-
-              <g fontSize="9" fill="#d4af37" fontFamily="monospace">
-                <text x="226" y="215">GPIO2 TFT DC</text>
-                <text x="226" y="237">GPIO15 TFT CS</text>
-                <text x="228" y="263">3.3V</text>
-                <text x="228" y="285">GND</text>
-                <text x="180" y="350">GPIO12</text>
-                <text x="160" y="160">GPIO34 INMP441</text>
-                <text x="380" y="360">GPIO16 TX</text>
-                <text x="400" y="380">GPIO17 RX</text>
-              </g>
-            </svg>
-
-            {/* Firebase / WiFi indicator */}
-            <div className="absolute" style={{ left: 280, top: 12 }}>
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#05050f] border border-primary/40">
-                <svg width="16" height="16" viewBox="0 0 16 16">
-                  <path d="M8 12 L 5 9 Q 8 6 11 9 Z" fill="#7ad67a" />
-                  <path d="M3 7 Q 8 2 13 7" stroke="#7ad67a" strokeWidth="1.5" fill="none" />
-                </svg>
-                <span className="text-[11px] text-primary font-mono">Firebase · WiFi</span>
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              </div>
-            </div>
-
-            {/* INMP441 microphone */}
-            <div className="absolute" style={{ left: 60, top: 30, width: 130 }}>
+            <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+              Voice
+            </span>
+            {(["en", "ar", "off"] as VoiceMode[]).map((m) => (
               <button
-                onClick={handleMicClick}
-                disabled={micListening}
-                className="block mx-auto relative"
-                style={{
-                  width: 80,
-                  height: 80,
-                  borderRadius: "50%",
-                  background: micListening
-                    ? "radial-gradient(circle at 30% 30%, #ffd97a, #d4af37 70%, #6e5b1a)"
-                    : "radial-gradient(circle at 30% 30%, #4a4a4a, #1a1a1a 70%, #000)",
-                  border: "3px solid #d4af37",
-                  boxShadow: micListening
-                    ? "0 0 24px rgba(212,175,55,0.7), 0 0 40px rgba(212,175,55,0.3)"
-                    : "0 4px 12px rgba(0,0,0,0.5), inset 0 0 0 2px #333",
-                  cursor: micListening ? "default" : "pointer",
-                  transition: "all 200ms ease",
-                  animation: micListening ? "pulse 1.2s ease-in-out infinite" : "none",
+                key={m}
+                onClick={() => {
+                  setVoiceMode(m);
+                  if (
+                    m === "off" &&
+                    typeof window !== "undefined" &&
+                    "speechSynthesis" in window
+                  ) {
+                    window.speechSynthesis.cancel();
+                  }
                 }}
-                data-testid="button-builtin-mic"
-                aria-label="INMP441 microphone"
+                className={`text-xs px-2 py-1 rounded font-mono transition-colors ${
+                  voiceMode === m
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:text-primary"
+                }`}
+                data-testid={`button-voice-${m}`}
               >
-                <Mic
-                  className="absolute inset-0 m-auto"
-                  style={{ color: micListening ? "#2a1f00" : "#d4af37" }}
-                  size={28}
-                />
+                {m === "en" ? "English" : m === "ar" ? "العربية" : "Off"}
               </button>
-              <div className="text-center mt-2 text-[11px] text-primary font-mono">
-                INMP441 Mic
-              </div>
-              <div className="text-center text-[9px] text-muted-foreground">
-                {micListening ? "Listening…" : "Tap to speak"}
-              </div>
-            </div>
+            ))}
+          </div>
+        </div>
 
-            {/* TP4056 charging module */}
-            <div
-              className="absolute"
-              style={{
-                left: 380,
-                top: 60,
-                width: 90,
-                height: 50,
-                background: "linear-gradient(180deg,#0a3a52,#062430)",
-                borderRadius: 4,
-                boxShadow: "0 4px 12px rgba(0,0,0,0.5)",
-                border: "1px solid #1a5a78",
-              }}
-            >
-              <div className="text-center text-[9px] text-primary font-mono pt-1">TP4056</div>
-              <div
-                className="absolute"
-                style={{
-                  right: 6,
-                  top: 22,
-                  width: 8,
-                  height: 8,
-                  borderRadius: 999,
-                  background: "#d44a4a",
-                  boxShadow: "0 0 6px #d44a4a",
-                }}
-              />
-              <div className="text-center text-[8px] text-muted-foreground mt-0.5">
-                charging
-              </div>
-            </div>
+        <p className="text-sm text-muted-foreground">
+          Click the highlighted hotspots on the real circuit:{" "}
+          <span className="text-primary font-medium">push button</span> to start a
+          session, then <span className="text-primary font-medium">microphone</span>{" "}
+          to speak. The TFT overlay shows the live Rafiq face. Firebase carries the
+          state to the ESP32 in parallel.
+        </p>
 
-            {/* LiPo battery */}
-            <div
-              className="absolute"
-              style={{
-                left: 580,
-                top: 30,
-                width: 110,
-                height: 70,
-                background: "linear-gradient(180deg,#9a6a2a,#5a3a1a)",
-                borderRadius: 4,
-                boxShadow: "0 6px 14px rgba(0,0,0,0.5)",
-                border: "1px solid #d4af37",
-              }}
-            >
-              <div className="text-center text-[10px] text-primary font-mono pt-1">
-                LiPo 3.7V
-              </div>
-              <div className="text-center text-[9px] text-foreground mt-1">150mAh</div>
-              <div className="flex justify-center gap-0.5 mt-1">
-                {[0, 1, 2, 3].map((i) => (
-                  <div
-                    key={i}
-                    style={{
-                      width: 12,
-                      height: 8,
-                      background: i < 3 ? "#7ad67a" : "#3a3a3a",
-                      borderRadius: 1,
-                    }}
-                  />
-                ))}
-              </div>
-            </div>
+        <div className="bg-card border border-border rounded-xl p-4 relative">
+          <div
+            className="relative mx-auto w-full"
+            style={{ maxWidth: 980, aspectRatio: "3000 / 2491" }}
+          >
+            <img
+              src="/circuit_image.png"
+              alt="Rafiq toy circuit schematic"
+              className="absolute inset-0 w-full h-full object-contain rounded-lg"
+              draggable={false}
+            />
 
-            {/* ESP32 board */}
+            {/* TFT overlay (live screen content) */}
             <div
-              className="absolute"
+              className="absolute pointer-events-none"
               style={{
-                left: 40,
-                top: 180,
-                width: 180,
-                height: 160,
-                background: "linear-gradient(180deg,#0a3a1a,#062812)",
-                borderRadius: 8,
-                boxShadow: "0 6px 18px rgba(0,0,0,0.45), inset 0 0 0 1px #1a5a32",
+                left: `${OVERLAYS.tft.left}%`,
+                top: `${OVERLAYS.tft.top}%`,
+                width: `${OVERLAYS.tft.width}%`,
+                height: `${OVERLAYS.tft.height}%`,
+                boxShadow:
+                  "0 0 0 1px rgba(212,175,55,0.45), 0 0 14px rgba(212,175,55,0.35)",
               }}
+              data-testid="tft-overlay"
             >
-              <div
-                className="absolute"
-                style={{
-                  left: -10,
-                  top: 60,
-                  width: 22,
-                  height: 30,
-                  background: "#888",
-                  borderRadius: 3,
-                  boxShadow: "inset 0 0 0 2px #555",
-                }}
-              />
-              <div
-                className="absolute flex items-center justify-center"
-                style={{
-                  left: 50,
-                  top: 50,
-                  width: 80,
-                  height: 60,
-                  background: "#1a1a1a",
-                  borderRadius: 4,
-                  color: "#d4af37",
-                  fontFamily: "monospace",
-                  fontSize: 12,
-                  fontWeight: "bold",
-                  boxShadow: "inset 0 0 0 1px #333",
-                }}
-              >
-                ESP32
-              </div>
-              <div className="absolute left-2 top-2 right-2 flex justify-between">
-                {Array.from({ length: 10 }).map((_, i) => (
-                  <div
-                    key={i}
-                    style={{ width: 6, height: 6, background: "#d4af37", borderRadius: 1 }}
-                  />
-                ))}
-              </div>
-              <div className="absolute left-2 bottom-2 right-2 flex justify-between">
-                {Array.from({ length: 10 }).map((_, i) => (
-                  <div
-                    key={i}
-                    style={{ width: 6, height: 6, background: "#d4af37", borderRadius: 1 }}
-                  />
-                ))}
-              </div>
-              <div
-                className="absolute"
-                style={{
-                  right: 10,
-                  top: 18,
-                  width: 8,
-                  height: 8,
-                  borderRadius: 999,
-                  background: espState === "waiting" ? "#7ad67a" : "#d4af37",
-                  boxShadow: `0 0 8px ${espState === "waiting" ? "#7ad67a" : "#d4af37"}`,
-                }}
-              />
-            </div>
-
-            {/* TFT module */}
-            <div
-              className="absolute"
-              style={{
-                right: 10,
-                top: 50,
-                padding: 14,
-                background: "#0a0a0a",
-                borderRadius: 10,
-                boxShadow: "0 8px 22px rgba(0,0,0,0.5)",
-              }}
-            >
-              <TftScreen
+              <TftOverlay
                 state={espState}
                 letter={currentLetter}
                 letterIndex={letterIndex}
                 total={sessionLetters.length || 3}
                 score={score}
               />
-              <div className="mt-2 text-center text-[10px] text-primary/70 font-mono">
-                ILI9341 · 320×240
-              </div>
             </div>
 
-            {/* DFPlayer Mini */}
-            <div
-              className="absolute"
+            {/* Push button hotspot */}
+            <button
+              onClick={startSession}
+              title="Press to Start"
+              aria-label="Press to Start"
+              data-testid="button-builtin-gpio12"
+              className="absolute group cursor-pointer"
               style={{
-                left: 460,
-                top: 360,
-                width: 110,
-                height: 60,
-                background: "linear-gradient(180deg,#1a1a3a,#0a0a20)",
-                borderRadius: 4,
-                boxShadow: "0 4px 12px rgba(0,0,0,0.5)",
-                border: "1px solid #2a2a5a",
+                left: `${OVERLAYS.button.left}%`,
+                top: `${OVERLAYS.button.top}%`,
+                width: `${OVERLAYS.button.width}%`,
+                height: `${OVERLAYS.button.height}%`,
+                background: pressed
+                  ? "rgba(212,175,55,0.45)"
+                  : "rgba(212,175,55,0.18)",
+                border: "2px solid rgba(212,175,55,0.85)",
+                borderRadius: 8,
+                boxShadow: pressed
+                  ? "inset 0 4px 8px rgba(0,0,0,0.4)"
+                  : "0 0 14px rgba(212,175,55,0.45)",
+                transform: pressed ? "scale(0.95)" : "scale(1)",
+                transition: "all 120ms ease",
               }}
             >
-              <div className="text-center text-[10px] text-primary font-mono pt-1">
-                DFPlayer Mini
-              </div>
-              <div
-                className="mx-auto mt-1"
-                style={{
-                  width: 30,
-                  height: 30,
-                  background: "#0a0a0a",
-                  borderRadius: 4,
-                  boxShadow: "inset 0 0 0 1px #333",
-                }}
-              >
-                <div className="text-center text-[8px] text-muted-foreground pt-2">SD</div>
-              </div>
-            </div>
-
-            {/* Speaker */}
-            <div className="absolute" style={{ left: 600, top: 420, width: 90 }}>
-              <div
-                className="mx-auto"
-                style={{
-                  width: 70,
-                  height: 70,
-                  borderRadius: "50%",
-                  background:
-                    "radial-gradient(circle at 50% 50%, #1a1a1a 0%, #1a1a1a 35%, #4a4a4a 36%, #4a4a4a 50%, #1a1a1a 51%, #1a1a1a 70%, #4a4a4a 71%)",
-                  border: "3px solid #d4af37",
-                  boxShadow: "0 4px 12px rgba(0,0,0,0.6)",
-                }}
-              />
-              <div className="text-center mt-1 text-[10px] text-primary font-mono">
-                Speaker
-              </div>
-            </div>
-
-            {/* Push button */}
-            <div className="absolute" style={{ left: 250, top: 380, width: 120 }}>
-              <button
-                onClick={startSession}
-                className="relative block mx-auto"
-                style={{
-                  width: 90,
-                  height: 90,
-                  borderRadius: "50%",
-                  background:
-                    "radial-gradient(circle at 30% 30%, #ff7878, #b71c1c 70%, #5a0000)",
-                  border: "4px solid #d4af37",
-                  boxShadow: pressed
-                    ? "0 2px 0 rgba(0,0,0,0.5), inset 0 4px 8px rgba(0,0,0,0.4)"
-                    : "0 8px 0 rgba(120,0,0,0.6), 0 10px 20px rgba(0,0,0,0.5)",
-                  transform: pressed ? "translateY(6px)" : "translateY(0)",
-                  transition: "all 120ms ease",
-                  cursor: "pointer",
-                }}
-                data-testid="button-builtin-gpio12"
-                aria-label="Press to Start"
-              />
-              <div className="text-center mt-3 text-[12px] text-primary font-mono font-bold">
+              <span className="absolute -bottom-7 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded bg-[#05050f] border border-primary/60 text-[10px] text-primary font-mono whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
                 Press to Start
-              </div>
-              <div className="text-center text-[9px] text-muted-foreground">
-                GPIO12
-              </div>
-            </div>
+              </span>
+            </button>
+
+            {/* Mic hotspot */}
+            <button
+              onClick={handleMicClick}
+              disabled={micListening}
+              title="Click to speak"
+              aria-label="INMP441 microphone — click to speak"
+              data-testid="button-builtin-mic"
+              className="absolute group"
+              style={{
+                left: `${OVERLAYS.mic.left}%`,
+                top: `${OVERLAYS.mic.top}%`,
+                width: `${OVERLAYS.mic.width}%`,
+                height: `${OVERLAYS.mic.height}%`,
+                background: micListening
+                  ? "rgba(212,175,55,0.55)"
+                  : "rgba(200,132,240,0.18)",
+                border: micListening
+                  ? "2px solid rgba(212,175,55,0.95)"
+                  : "2px solid rgba(200,132,240,0.85)",
+                borderRadius: "50%",
+                boxShadow: micListening
+                  ? "0 0 22px rgba(212,175,55,0.65)"
+                  : "0 0 14px rgba(200,132,240,0.45)",
+                cursor: micListening ? "default" : "pointer",
+                animation: micListening ? "rafiqMicPulse 1.2s ease-in-out infinite" : "none",
+              }}
+            >
+              <Mic
+                className="absolute inset-0 m-auto"
+                style={{ color: micListening ? "#2a1f00" : "#d4af37" }}
+                size={20}
+              />
+              <span className="absolute -bottom-7 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded bg-[#05050f] border border-primary/60 text-[10px] text-primary font-mono whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+                {micListening ? "Listening…" : "Click to speak"}
+              </span>
+            </button>
           </div>
 
           {micHint && (
@@ -861,16 +640,16 @@ export const BuiltInHardwareDemo: React.FC = () => {
             </div>
           )}
         </div>
+      </section>
 
-        {/* Live Session State Panel */}
-        <div className="bg-card border border-border rounded-xl p-6 space-y-3">
-          <div>
-            <h4 className="text-lg font-serif text-primary">Live Session State</h4>
-            <p className="text-xs text-muted-foreground">
-              Mirrors what is being written to Firebase.
-            </p>
-          </div>
-
+      {/* Section: Live Session State */}
+      <section className="space-y-4">
+        <h3 className="text-2xl font-serif text-primary">Live Session State</h3>
+        <p className="text-sm text-muted-foreground">
+          Mirrors what is being written to Firebase — the same paths the ESP32
+          reads.
+        </p>
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 bg-card border border-border rounded-xl p-4">
           <Stat label="Session" value={sessionLabel} testId="ls-session" />
           <Stat
             label="Current Letter"
@@ -878,13 +657,13 @@ export const BuiltInHardwareDemo: React.FC = () => {
             testId="ls-current"
           />
           <Stat
-            label="Expected Pronunciation"
+            label="Expected"
             value={currentLetter ? currentLetter.accepted[0] : "—"}
             testId="ls-expected"
             arabic
           />
           <Stat
-            label="Recognized Speech"
+            label="Recognized"
             value={recognizedText || "—"}
             testId="ls-recognized"
             arabic
@@ -909,17 +688,19 @@ export const BuiltInHardwareDemo: React.FC = () => {
             testId="ls-score"
             color="text-primary"
           />
-          <Stat label="Firebase Path" value={lastFbPath} testId="ls-path" mono />
+          <div className="col-span-2 md:col-span-3 lg:col-span-6">
+            <Stat label="Firebase Path" value={lastFbPath} testId="ls-path" mono />
+          </div>
         </div>
-      </div>
+      </section>
 
       <style>{`
-        @keyframes pulse {
+        @keyframes rafiqMicPulse {
           0%, 100% { transform: scale(1); }
-          50% { transform: scale(1.06); }
+          50% { transform: scale(1.08); }
         }
       `}</style>
-    </section>
+    </div>
   );
 };
 
@@ -944,7 +725,7 @@ function Stat({
         {label}
       </div>
       <div
-        className={`text-base ${color} ${arabic ? "arabic-font text-xl" : ""} ${mono ? "font-mono text-xs" : ""} break-words`}
+        className={`text-sm ${color} ${arabic ? "arabic-font text-lg" : ""} ${mono ? "font-mono text-xs" : ""} break-words`}
         dir={arabic ? "rtl" : "ltr"}
         data-testid={testId}
       >
