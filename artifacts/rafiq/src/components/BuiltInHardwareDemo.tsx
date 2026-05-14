@@ -46,6 +46,32 @@ export function checkPronunciation(letterKey: string, transcript: string): boole
 
 type EspState = "waiting" | "listening" | "correct" | "wrong" | "score";
 
+type VoiceMode = "en" | "ar" | "off";
+
+function speakFeedback(type: "correct" | "wrong", language: VoiceMode = "en") {
+  if (language === "off") return;
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+    console.warn("Speech synthesis is not supported in this browser.");
+    return;
+  }
+  window.speechSynthesis.cancel();
+  let lang = "en-US";
+  let text = "";
+  if (language === "ar") {
+    lang = "ar-SA";
+    text = type === "correct" ? "أحسنت" : "حاول مرة أخرى";
+  } else {
+    lang = "en-US";
+    text = type === "correct" ? "Correct!" : "Try again!";
+  }
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = lang;
+  utterance.rate = 0.9;
+  utterance.pitch = 1.1;
+  utterance.volume = 1;
+  window.speechSynthesis.speak(utterance);
+}
+
 function pickThreeLetters(): LetterDef[] {
   const pool = [...RAFIQ_LETTERS];
   const out: LetterDef[] = [];
@@ -230,6 +256,11 @@ export const BuiltInHardwareDemo: React.FC = () => {
   const [micListening, setMicListening] = useState(false);
   const [micHint, setMicHint] = useState<string>("");
   const [lastFbPath, setLastFbPath] = useState<string>("—");
+  const [voiceMode, setVoiceMode] = useState<VoiceMode>("en");
+  const voiceModeRef = useRef<VoiceMode>("en");
+  useEffect(() => {
+    voiceModeRef.current = voiceMode;
+  }, [voiceMode]);
 
   const stateRef = useRef<EspState>("waiting");
   const lettersRef = useRef<LetterDef[]>([]);
@@ -315,6 +346,10 @@ export const BuiltInHardwareDemo: React.FC = () => {
     setLastFbPath(`/session/results/${idx}`);
 
     setEspState(correct ? "correct" : "wrong");
+
+    // Voice feedback runs only after result is decided and after the mic is
+    // no longer listening, so it cannot interfere with recognition.
+    speakFeedback(correct ? "correct" : "wrong", voiceModeRef.current);
 
     if (advanceTimer.current) clearTimeout(advanceTimer.current);
     advanceTimer.current = setTimeout(() => {
@@ -445,9 +480,36 @@ export const BuiltInHardwareDemo: React.FC = () => {
         <h3 className="text-2xl font-serif text-primary gold-glow">
           Rafiq Live Toy Demo
         </h3>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm text-muted-foreground flex-1 min-w-[200px]">
           Press the toy button → letter appears → speak into the mic → AI checks → face reacts.
         </p>
+        <div
+          className="inline-flex items-center gap-2 bg-[#05050f] border border-border rounded-lg px-3 py-1.5"
+          data-testid="voice-toggle"
+        >
+          <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+            Voice
+          </span>
+          {(["en", "ar", "off"] as VoiceMode[]).map((m) => (
+            <button
+              key={m}
+              onClick={() => {
+                setVoiceMode(m);
+                if (m === "off" && typeof window !== "undefined" && "speechSynthesis" in window) {
+                  window.speechSynthesis.cancel();
+                }
+              }}
+              className={`text-xs px-2 py-1 rounded font-mono transition-colors ${
+                voiceMode === m
+                  ? "bg-primary text-primary-foreground"
+                  : "text-muted-foreground hover:text-primary"
+              }`}
+              data-testid={`button-voice-${m}`}
+            >
+              {m === "en" ? "English" : m === "ar" ? "العربية" : "Off"}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
