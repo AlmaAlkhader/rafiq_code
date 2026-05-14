@@ -1,0 +1,131 @@
+Fix the “Our Solution” tab theme.
+
+The new “Our Solution” tab has good content and I like the “Name your Rafiq” interaction, but the white cards and white background ruined the visual theme.
+
+Do NOT remove the naming feature.
+Do NOT remove the interactive Rafiq character.
+Do NOT change the Live Demo.
+Do NOT change microphone logic.
+Do NOT change Firebase.
+Do NOT change Wokwi.
+
+Only restyle the “Our Solution” tab.
+
+Goal:
+Make the “Our Solution” tab match the rest of the Rafiq presentation theme while still feeling playful and child-friendly.
+
+Keep:
+- “Name your Rafiq” input
+- Speech bubble that changes when the user types a name
+- Animated Rafiq toy
+- Daily routine explanation
+- Play Rafiq’s Daily Routine button
+- Why Rafiq is different cards
+
+Remove or restyle:
+- White cards
+- Plain white backgrounds
+- Harsh bright sections
+- Any section that looks like a separate unrelated website
+
+New visual style:
+- Main background: dark navy / deep purple gradient
+- Cards: dark navy glassmorphism, not white
+- Borders: subtle gold border
+- Text: white or soft cream
+- Headings: gold
+- Accent colors: gold, coral, mint, soft pink, warm yellow
+- Toy can stay colorful and child-friendly
+- Use pastel colors only as accents, not as large white blocks
+
+Suggested colors:
+--solution-bg: #0a0a1a;
+--solution-bg-2: #131327;
+--card-bg: rgba(18, 18, 40, 0.82);
+--card-border: rgba(224, 183, 48, 0.35);
+--gold: #e0b730;
+--cream: #fff7df;
+--coral: #ff8a65;
+--mint: #5ee6c5;
+--pink: #ff9ac7;
+--soft-blue: #7ec8ff;
+
+Restyle the cards:
+Instead of white cards, use:
+
+background: linear-gradient(145deg, rgba(18,18,40,0.95), rgba(31,27,57,0.9));
+border: 1px solid rgba(224,183,48,0.28);
+box-shadow: 0 18px 45px rgba(0,0,0,0.35), 0 0 25px rgba(224,183,48,0.08);
+color: #fff7df;
+border-radius: 24px;
+
+On hover:
+transform: translateY(-6px) rotateX(3deg);
+border-color: rgba(224,183,48,0.65);
+box-shadow: 0 24px 60px rgba(0,0,0,0.45), 0 0 30px rgba(224,183,48,0.22);
+
+Restyle “Name your Rafiq”:
+- Keep it visible and fun.
+- Put it in a dark glowing card, not a white input block.
+- Input background should be deep navy.
+- Input text should be cream/gold.
+- Border should glow gold on focus.
+- Speech bubble should be warm cream or gold-tinted, but not a huge white block.
+
+Example:
+.name-card {
+  background: rgba(14, 14, 34, 0.88);
+  border: 1px solid rgba(224, 183, 48, 0.35);
+  border-radius: 24px;
+}
+
+.name-input {
+  background: rgba(5, 5, 18, 0.85);
+  color: #fff7df;
+  border: 1px solid rgba(224, 183, 48, 0.45);
+}
+
+.speech-bubble {
+  background: linear-gradient(135deg, rgba(255,247,223,0.95), rgba(255,226,140,0.92));
+  color: #181225;
+  border: 1px solid rgba(224,183,48,0.7);
+}
+
+Restyle “Why Rafiq is Different” cards:
+- Do not use white cards.
+- Use dark glass cards with colorful icon circles.
+- Keep the toy/child-friendly icons, but place them inside small pastel glowing circles.
+
+For example:
+Icon circle background:
+linear-gradient(135deg, rgba(255,138,101,0.22), rgba(224,183,48,0.22))
+
+Card text:
+Title: gold or cream
+Body: soft blue/cream
+
+Restyle comparison section:
+- Left side can be muted dark gray/navy.
+- Right side should glow gold to show Rafiq is better.
+- No white backgrounds.
+
+Keep the overall tab bright enough by using:
+- glowing letters
+- pastel accents
+- colorful toy
+- animated sparkles
+- gold highlights
+
+But the base theme must remain dark navy like the rest of the presentation.
+
+Also fix spacing:
+- Make sure the top title is not hidden under the navbar.
+- Add enough top padding.
+- Make sure the section does not start too high.
+
+Final look:
+The tab should feel like:
+“a magical child-friendly AI toy reveal inside the same Rafiq dark navy/gold presentation theme”
+
+Not:
+“a white children’s website inserted into the presentation.”

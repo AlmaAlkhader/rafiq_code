@@ -205,11 +205,27 @@ export const TabSolution: React.FC = () => {
     <div className="sol-root">
       <style>{`
         .sol-root {
-          max-width: 900px;
+          --solution-bg: #0a0a1a;
+          --solution-bg-2: #131327;
+          --card-bg: rgba(18, 18, 40, 0.82);
+          --card-border: rgba(224, 183, 48, 0.35);
+          --gold: #e0b730;
+          --cream: #fff7df;
+          --coral: #ff8a65;
+          --mint: #5ee6c5;
+          --pink: #ff9ac7;
+          --soft-blue: #7ec8ff;
+
+          max-width: 980px;
           margin: 0 auto;
-          padding-bottom: 5rem;
-          color: #2D2D2D;
+          padding: 1.5rem 1rem 5rem;
+          color: var(--cream);
           font-family: 'Inter', system-ui, sans-serif;
+          background:
+            radial-gradient(1200px 600px at 50% -10%, rgba(224,183,48,0.10), transparent 60%),
+            radial-gradient(800px 500px at 100% 100%, rgba(126,200,255,0.07), transparent 60%),
+            linear-gradient(180deg, var(--solution-bg) 0%, var(--solution-bg-2) 100%);
+          border-radius: 28px;
         }
 
         /* ── Hero ── */
@@ -220,13 +236,15 @@ export const TabSolution: React.FC = () => {
         .sol-hero h2 {
           font-size: clamp(2rem, 5vw, 3.2rem);
           font-weight: 800;
-          color: #1E3A5F;
+          color: var(--gold);
           margin-bottom: .5rem;
           letter-spacing: -0.5px;
+          text-shadow: 0 2px 24px rgba(224,183,48,0.25);
         }
         .sol-hero p {
           font-size: clamp(1rem, 2.5vw, 1.25rem);
-          color: #5C7A9F;
+          color: var(--cream);
+          opacity: .85;
           max-width: 560px;
           margin: 0 auto 1.5rem;
           line-height: 1.6;
@@ -247,16 +265,16 @@ export const TabSolution: React.FC = () => {
         .floating-letter {
           position: absolute;
           font-family: 'Noto Naskh Arabic', serif;
-          font-size: 2rem;
-          color: #F4A261;
-          opacity: .7;
+          font-size: 2.2rem;
+          opacity: .85;
           animation: floatBubble 6s ease-in-out infinite;
           pointer-events: none;
+          text-shadow: 0 0 18px currentColor;
         }
-        .fl-1 { top: 8%; left: 4%;  animation-delay: 0s;   color: #F4A261; }
-        .fl-2 { top: 15%; right: 8%; animation-delay: 1.4s; color: #48CAE4; }
-        .fl-3 { bottom: 18%; left: 10%; animation-delay: 0.7s; color: #70C1B3; }
-        .fl-4 { bottom: 12%; right: 5%; animation-delay: 2.1s; color: #E07A5F; }
+        .fl-1 { top: 8%; left: 4%;  animation-delay: 0s;   color: var(--gold); }
+        .fl-2 { top: 15%; right: 8%; animation-delay: 1.4s; color: var(--soft-blue); }
+        .fl-3 { bottom: 18%; left: 10%; animation-delay: 0.7s; color: var(--mint); }
+        .fl-4 { bottom: 12%; right: 5%; animation-delay: 2.1s; color: var(--coral); }
 
         @keyframes floatBubble {
           0%, 100% { transform: translateY(0) rotate(-5deg); }
@@ -281,18 +299,16 @@ export const TabSolution: React.FC = () => {
           position: absolute;
           top: 0;
           right: -10px;
-          background: #FFF8E7;
-          border: 2px solid #F4D03F;
+          background: linear-gradient(135deg, rgba(255,247,223,0.96), rgba(255,226,140,0.92));
+          border: 1px solid rgba(224,183,48,0.7);
           border-radius: 16px 16px 16px 4px;
           padding: .5rem .9rem;
           font-size: .85rem;
           font-weight: 600;
-          color: #1E3A5F;
-          white-space: nowrap;
+          color: #181225;
           max-width: 200px;
-          white-space: normal;
           text-align: left;
-          box-shadow: 0 4px 12px rgba(0,0,0,.08);
+          box-shadow: 0 6px 18px rgba(0,0,0,.35), 0 0 18px rgba(224,183,48,0.25);
           transition: all .3s ease;
           z-index: 2;
         }
@@ -302,7 +318,7 @@ export const TabSolution: React.FC = () => {
           bottom: -10px;
           left: 12px;
           border: 5px solid transparent;
-          border-top-color: #F4D03F;
+          border-top-color: rgba(224,183,48,0.7);
         }
 
         /* LED glow */
@@ -331,39 +347,45 @@ export const TabSolution: React.FC = () => {
 
         /* ── Name section ── */
         .sol-name-section {
-          background: linear-gradient(135deg, #FFF9F0, #E8F4FD);
-          border-radius: 20px;
+          background: linear-gradient(145deg, rgba(18,18,40,0.95), rgba(31,27,57,0.9));
+          border: 1px solid var(--card-border);
+          border-radius: 24px;
           padding: 2rem;
           text-align: center;
           margin: 2rem 0;
           position: relative;
           overflow: hidden;
+          box-shadow: 0 18px 45px rgba(0,0,0,0.35), 0 0 25px rgba(224,183,48,0.08);
         }
         .sol-name-section h3 {
           font-size: 1.4rem;
           font-weight: 700;
-          color: #1E3A5F;
+          color: var(--gold);
           margin-bottom: .75rem;
         }
         .sol-name-input {
-          border: 2.5px solid #90CAF9;
+          border: 1px solid rgba(224,183,48,0.45);
           border-radius: 12px;
           padding: .6rem 1.1rem;
           font-size: 1.15rem;
           font-family: 'Noto Naskh Arabic', serif;
           direction: rtl;
           outline: none;
-          background: white;
-          color: #1E3A5F;
-          transition: border-color .2s;
+          background: rgba(5, 5, 18, 0.85);
+          color: var(--cream);
+          transition: border-color .2s, box-shadow .2s;
           text-align: center;
           width: 240px;
         }
-        .sol-name-input:focus { border-color: #F4A261; }
+        .sol-name-input:focus {
+          border-color: var(--gold);
+          box-shadow: 0 0 0 3px rgba(224,183,48,0.18), 0 0 20px rgba(224,183,48,0.35);
+        }
         .sol-name-label {
           display: block;
           font-size: .9rem;
-          color: #5C7A9F;
+          color: var(--cream);
+          opacity: .75;
           margin-bottom: .5rem;
         }
         .heart-accent {
@@ -384,7 +406,7 @@ export const TabSolution: React.FC = () => {
         .sol-routine h3 {
           font-size: 1.4rem;
           font-weight: 700;
-          color: #1E3A5F;
+          color: var(--gold);
           text-align: center;
           margin-bottom: 1.25rem;
         }
@@ -403,41 +425,44 @@ export const TabSolution: React.FC = () => {
         .routine-cards .routine-card:nth-child(5) { --arc-y: 14px; }
         .routine-card {
           --arc-y: 0px;
-          background: white;
-          border-radius: 16px;
-          padding: 1.1rem .9rem;
-          width: 130px;
+          background: linear-gradient(145deg, rgba(18,18,40,0.95), rgba(31,27,57,0.9));
+          border-radius: 18px;
+          padding: 1.25rem .9rem 1rem;
+          width: 140px;
           text-align: center;
           cursor: pointer;
-          border: 2.5px solid transparent;
-          box-shadow: 0 4px 14px rgba(0,0,0,.07);
+          border: 1px solid var(--card-border);
+          color: var(--cream);
+          box-shadow: 0 14px 32px rgba(0,0,0,0.35), 0 0 18px rgba(224,183,48,0.06);
           transition: transform .2s, box-shadow .2s, border-color .2s;
           position: relative;
           transform: translateY(var(--arc-y));
         }
         .routine-card:hover, .routine-card.active {
           transform: translateY(calc(var(--arc-y) - 6px)) scale(1.04);
-          box-shadow: 0 10px 28px rgba(0,0,0,.12);
+          border-color: rgba(224,183,48,0.7);
+          box-shadow: 0 22px 48px rgba(0,0,0,0.45), 0 0 26px rgba(224,183,48,0.22);
         }
-        .routine-card.active { border-color: #F4A261; }
-        .routine-card .emoji { font-size: 2rem; margin-bottom: .4rem; }
-        .routine-card .card-title { font-weight: 700; font-size: .85rem; color: #1E3A5F; margin-bottom: .3rem; }
-        .routine-card .card-desc  { font-size: .72rem; color: #5C7A9F; line-height: 1.4; }
+        .routine-card.active { border-color: var(--gold); }
+        .routine-card .emoji { font-size: 2rem; margin-bottom: .4rem; filter: drop-shadow(0 2px 6px rgba(0,0,0,0.4)); }
+        .routine-card .card-title { font-weight: 700; font-size: .9rem; color: var(--gold); margin-bottom: .3rem; }
+        .routine-card .card-desc  { font-size: .72rem; color: var(--cream); opacity: .8; line-height: 1.45; }
         .step-num {
           position: absolute;
           top: -10px;
           left: 50%;
           transform: translateX(-50%);
-          width: 22px;
-          height: 22px;
+          width: 24px;
+          height: 24px;
           border-radius: 50%;
-          background: #F4A261;
-          color: white;
-          font-size: .7rem;
-          font-weight: 700;
+          background: linear-gradient(135deg, var(--gold), var(--coral));
+          color: #181225;
+          font-size: .72rem;
+          font-weight: 800;
           display: flex;
           align-items: center;
           justify-content: center;
+          box-shadow: 0 2px 10px rgba(224,183,48,0.45);
         }
 
         /* ── Story button ── */
@@ -446,23 +471,24 @@ export const TabSolution: React.FC = () => {
           margin: 1rem 0 2rem;
         }
         .story-btn {
-          background: linear-gradient(135deg, #F4A261, #E07A5F);
-          color: white;
-          border: none;
+          background: linear-gradient(135deg, var(--gold), var(--coral));
+          color: #181225;
+          border: 1px solid rgba(255,247,223,0.35);
           border-radius: 50px;
           padding: .85rem 2.2rem;
           font-size: 1rem;
-          font-weight: 700;
+          font-weight: 800;
           cursor: pointer;
-          box-shadow: 0 6px 20px rgba(224,122,95,.35);
+          box-shadow: 0 8px 26px rgba(224,183,48,0.35), 0 0 24px rgba(255,138,101,0.18);
           transition: transform .15s, box-shadow .15s;
           letter-spacing: .3px;
         }
-        .story-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(224,122,95,.45); }
+        .story-btn:hover { transform: translateY(-2px); box-shadow: 0 12px 34px rgba(224,183,48,0.5), 0 0 30px rgba(255,138,101,0.3); }
         .story-caption {
           margin-top: 1rem;
           font-size: .95rem;
-          color: #5C7A9F;
+          color: var(--cream);
+          opacity: .85;
           font-style: italic;
           min-height: 1.5rem;
           transition: opacity .3s;
@@ -477,11 +503,11 @@ export const TabSolution: React.FC = () => {
           width: 8px;
           height: 8px;
           border-radius: 50%;
-          background: #D0D8E4;
+          background: rgba(255,247,223,0.25);
           transition: background .3s, transform .3s;
         }
-        .story-dot.active { background: #F4A261; transform: scale(1.4); }
-        .story-dot.done   { background: #70C1B3; }
+        .story-dot.active { background: var(--gold); transform: scale(1.4); box-shadow: 0 0 8px var(--gold); }
+        .story-dot.done   { background: var(--mint); }
 
         /* ── Feature cards ── */
         .sol-features {
@@ -491,45 +517,67 @@ export const TabSolution: React.FC = () => {
           margin: 2.5rem 0;
         }
         .feature-card {
-          background: white;
-          border-radius: 20px;
+          background: linear-gradient(145deg, rgba(18,18,40,0.95), rgba(31,27,57,0.9));
+          border: 1px solid var(--card-border);
+          border-radius: 24px;
           padding: 1.75rem 1.4rem;
-          box-shadow: 0 6px 24px rgba(0,0,0,.07);
-          border-top: 4px solid;
-          transition: transform .2s, box-shadow .2s;
+          box-shadow: 0 18px 45px rgba(0,0,0,0.35), 0 0 25px rgba(224,183,48,0.08);
+          border-top: 3px solid;
+          transition: transform .2s, box-shadow .2s, border-color .2s;
           position: relative;
           overflow: hidden;
+          color: var(--cream);
         }
         .feature-card:hover {
           transform: translateY(-6px) rotateX(3deg);
-          box-shadow: 0 14px 36px rgba(0,0,0,.11);
+          border-color: rgba(224,183,48,0.65);
+          box-shadow: 0 24px 60px rgba(0,0,0,0.45), 0 0 30px rgba(224,183,48,0.22);
         }
-        .feature-card:nth-child(1) { border-top-color: #F4A261; }
-        .feature-card:nth-child(2) { border-top-color: #48CAE4; }
-        .feature-card:nth-child(3) { border-top-color: #70C1B3; }
-        .feature-card .card-icon  { font-size: 2.2rem; margin-bottom: .75rem; }
-        .feature-card .card-title { font-size: 1.05rem; font-weight: 700; color: #1E3A5F; margin-bottom: .5rem; }
-        .feature-card .card-body  { font-size: .875rem; color: #5C7A9F; line-height: 1.6; }
+        .feature-card:nth-child(1) { border-top-color: var(--coral); }
+        .feature-card:nth-child(2) { border-top-color: var(--soft-blue); }
+        .feature-card:nth-child(3) { border-top-color: var(--mint); }
+        .feature-card .card-icon  {
+          font-size: 1.8rem;
+          margin-bottom: .85rem;
+          width: 56px;
+          height: 56px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          border-radius: 50%;
+          background: linear-gradient(135deg, rgba(255,138,101,0.22), rgba(224,183,48,0.22));
+          border: 1px solid rgba(224,183,48,0.35);
+          box-shadow: 0 0 18px rgba(224,183,48,0.18);
+        }
+        .feature-card:nth-child(2) .card-icon {
+          background: linear-gradient(135deg, rgba(126,200,255,0.22), rgba(94,230,197,0.22));
+        }
+        .feature-card:nth-child(3) .card-icon {
+          background: linear-gradient(135deg, rgba(94,230,197,0.22), rgba(255,154,199,0.22));
+        }
+        .feature-card .card-title { font-size: 1.05rem; font-weight: 700; color: var(--gold); margin-bottom: .5rem; }
+        .feature-card .card-body  { font-size: .875rem; color: var(--cream); opacity: .82; line-height: 1.6; }
         .feature-card::after {
           content: '';
           position: absolute;
           bottom: -30px; right: -30px;
-          width: 90px; height: 90px;
+          width: 110px; height: 110px;
           border-radius: 50%;
-          background: rgba(0,0,0,.025);
+          background: radial-gradient(circle, rgba(224,183,48,0.12), transparent 70%);
         }
 
         /* ── Comparison ── */
         .sol-compare {
-          background: linear-gradient(135deg, #FFF9F0, #EBF5FB);
-          border-radius: 20px;
+          background: linear-gradient(145deg, rgba(18,18,40,0.7), rgba(31,27,57,0.6));
+          border: 1px solid var(--card-border);
+          border-radius: 24px;
           padding: 2rem;
           margin: 2.5rem 0;
         }
         .sol-compare h3 {
           font-size: 1.4rem;
           font-weight: 700;
-          color: #1E3A5F;
+          color: var(--gold);
           text-align: center;
           margin-bottom: 1.5rem;
         }
@@ -539,41 +587,42 @@ export const TabSolution: React.FC = () => {
           gap: 1.25rem;
         }
         .compare-col {
-          border-radius: 14px;
+          border-radius: 18px;
           padding: 1.25rem;
-          background: white;
         }
         .compare-col.traditional {
-          border: 2px solid #E0E0E0;
-          opacity: .85;
+          background: linear-gradient(145deg, rgba(20,20,32,0.85), rgba(30,30,46,0.75));
+          border: 1px solid rgba(255,247,223,0.12);
+          opacity: .9;
         }
         .compare-col.rafiq-col {
-          border: 2.5px solid #F4A261;
-          background: linear-gradient(135deg, #FFFBF0, #FFF3E0);
+          border: 1px solid rgba(224,183,48,0.55);
+          background: linear-gradient(145deg, rgba(45,33,12,0.85), rgba(31,27,57,0.9));
           animation: rafiqShimmer 3s ease-in-out infinite alternate;
         }
         @keyframes rafiqShimmer {
-          from { box-shadow: 0 0 0 rgba(244,162,97,.0); }
-          to   { box-shadow: 0 0 20px rgba(244,162,97,.25); }
+          from { box-shadow: 0 0 0 rgba(224,183,48,0); }
+          to   { box-shadow: 0 0 28px rgba(224,183,48,0.35), 0 0 12px rgba(255,138,101,0.18); }
         }
         .compare-col h4 {
           font-size: 1rem;
           font-weight: 700;
           margin-bottom: .75rem;
         }
-        .compare-col.traditional h4 { color: #9E9E9E; }
-        .compare-col.rafiq-col h4  { color: #E07A5F; }
+        .compare-col.traditional h4 { color: rgba(255,247,223,0.55); }
+        .compare-col.rafiq-col h4  { color: var(--gold); }
         .compare-col ul { list-style: none; padding: 0; margin: 0; }
         .compare-col li {
           font-size: .85rem;
-          color: #5C7A9F;
-          padding: .35rem 0;
-          border-bottom: 1px solid rgba(0,0,0,.05);
+          color: var(--cream);
+          opacity: .75;
+          padding: .4rem 0;
+          border-bottom: 1px solid rgba(255,247,223,0.08);
           display: flex;
           gap: .5rem;
           align-items: flex-start;
         }
-        .compare-col.rafiq-col li { color: #1E3A5F; font-weight: 500; }
+        .compare-col.rafiq-col li { color: var(--cream); opacity: 1; font-weight: 500; }
         .compare-col li:last-child { border-bottom: none; }
         .compare-icon { flex-shrink: 0; }
 
@@ -581,13 +630,14 @@ export const TabSolution: React.FC = () => {
           text-align: center;
           font-size: clamp(1.1rem, 3vw, 1.5rem);
           font-weight: 800;
-          color: #1E3A5F;
+          color: var(--cream);
           margin-top: 2rem;
           line-height: 1.45;
           padding: 1.75rem;
-          background: linear-gradient(135deg, #FFF8E7, #E8F4FD);
-          border-radius: 16px;
-          border-left: 5px solid #F4A261;
+          background: linear-gradient(135deg, rgba(224,183,48,0.18), rgba(255,138,101,0.12));
+          border-radius: 18px;
+          border-left: 4px solid var(--gold);
+          box-shadow: inset 0 0 30px rgba(224,183,48,0.08);
         }
 
         @media (max-width: 600px) {
@@ -635,7 +685,7 @@ export const TabSolution: React.FC = () => {
           dir="rtl"
           maxLength={20}
         />
-        <p style={{ marginTop: '.75rem', fontSize: '.9rem', color: '#5C7A9F' }}>
+        <p style={{ marginTop: '.75rem', fontSize: '.9rem', color: '#fff7df', opacity: .7 }}>
           Watch the speech bubble update above as you type ↑
         </p>
       </section>
