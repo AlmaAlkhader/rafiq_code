@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
 import { onValue, ref, set, update } from "firebase/database";
-import { Mic } from "lucide-react";
 import { db } from "../lib/firebase";
 
 type LetterKey = "ayn" | "ha" | "kha" | "ghayn" | "qaf" | "sad";
@@ -108,151 +107,227 @@ type FaceProps = {
   score: number;
 };
 
+// ---------- ESP32 firmware palette (matches main.cpp) ----------
+const TFT = {
+  BG: "#FFFF84",
+  WHITE: "#FFFFFF",
+  BLACK: "#000000",
+  BLUE: "#0069FF",
+  RED: "#FF0000",
+  GREEN: "#00FF00",
+  PINK: "#FF7152",
+  BROWN: "#844100",
+  YELLOW: "#FFFF00",
+};
+
+function EyesPair({
+  cxLeft,
+  cxRight,
+  cy,
+  rOuter,
+  rBlue,
+  rPupil,
+  shineDx,
+  shineDy,
+  rShine,
+}: {
+  cxLeft: number;
+  cxRight: number;
+  cy: number;
+  rOuter: number;
+  rBlue: number;
+  rPupil: number;
+  shineDx: number;
+  shineDy: number;
+  rShine: number;
+}) {
+  return (
+    <>
+      <circle cx={cxLeft} cy={cy} r={rOuter} fill={TFT.BLACK} />
+      <circle cx={cxLeft} cy={cy} r={rBlue} fill={TFT.BLUE} />
+      <circle cx={cxLeft} cy={cy} r={rPupil} fill={TFT.BLACK} />
+      <circle cx={cxLeft - shineDx} cy={cy - shineDy} r={rShine} fill={TFT.WHITE} />
+      <circle cx={cxRight} cy={cy} r={rOuter} fill={TFT.BLACK} />
+      <circle cx={cxRight} cy={cy} r={rBlue} fill={TFT.BLUE} />
+      <circle cx={cxRight} cy={cy} r={rPupil} fill={TFT.BLACK} />
+      <circle cx={cxRight - shineDx} cy={cy - shineDy} r={rShine} fill={TFT.WHITE} />
+    </>
+  );
+}
+
 /**
- * The TFT overlay fits whatever box it's placed in (the black ILI9341 area
- * on the circuit image). Content is sized in % so it scales with the image.
+ * SVG TFT face using the ESP32 firmware's 320x240 (setRotation(1))
+ * coordinate system. preserveAspectRatio="none" lets it stretch to whatever
+ * box the overlay sits in, so the same shape coordinates work even when the
+ * black ILI9341 area on the photo is portrait-shaped.
  */
 function TftOverlay({ state, letter, letterIndex, total, score }: FaceProps) {
   return (
-    <div
-      className="w-full h-full flex flex-col items-center justify-between overflow-hidden"
+    <svg
+      viewBox="0 0 320 240"
+      preserveAspectRatio="none"
+      className="w-full h-full block"
       style={{
-        background: "#fff8ec",
-        color: "#2a1f00",
-        fontFamily: "monospace",
-        padding: "6%",
-        boxShadow: "inset 0 0 12px rgba(212,175,55,0.18)",
+        fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
       }}
       data-testid="tft-screen"
     >
+      <rect x="0" y="0" width="320" height="240" fill={TFT.BG} />
+
       {state === "waiting" && (
         <>
-          <div className="text-[11px] font-bold tracking-wider">Press to Start!</div>
-          <NeutralFace />
-          <div className="text-[10px] tracking-wider">Rafiq · Arabic Coach</div>
+          <EyesPair
+            cxLeft={100}
+            cxRight={220}
+            cy={120}
+            rOuter={35}
+            rBlue={20}
+            rPupil={9}
+            shineDx={10}
+            shineDy={10}
+            rShine={6}
+          />
+          <rect x="65" y="75" width="70" height="8" rx="4" fill={TFT.BROWN} />
+          <rect x="185" y="75" width="70" height="8" rx="4" fill={TFT.BROWN} />
+          <circle cx="45" cy="145" r="18" fill={TFT.PINK} />
+          <circle cx="275" cy="145" r="18" fill={TFT.PINK} />
+          <rect x="120" y="175" width="80" height="10" rx="5" fill={TFT.RED} />
+          <text x="60" y="25" fill={TFT.BLACK} fontSize="16" fontWeight="bold">
+            Press to Start!
+          </text>
+          <text x="68" y="225" fill={TFT.BLACK} fontSize="12">
+            Rafiq - Arabic Coach
+          </text>
         </>
       )}
 
       {state === "listening" && letter && (
         <>
-          <div className="text-[10px] font-bold tracking-wider">
-            Letter {letterIndex + 1} / {total}
-          </div>
-          <ListeningFace />
-          <div
-            className="text-[34px] font-black leading-none"
-            dir="rtl"
-            style={{ color: "#a0791a" }}
-          >
-            {letter.arabic}
-          </div>
-          <div
-            className="text-[14px] font-extrabold tracking-widest"
-            style={{ color: "#a0791a" }}
+          <EyesPair
+            cxLeft={85}
+            cxRight={235}
+            cy={105}
+            rOuter={42}
+            rBlue={24}
+            rPupil={10}
+            shineDx={13}
+            shineDy={13}
+            rShine={7}
+          />
+          <circle cx="160" cy="198" r="26" fill={TFT.BLACK} />
+          <circle cx="160" cy="198" r="14" fill={TFT.RED} />
+          <text x="60" y="25" fill={TFT.BLACK} fontSize="16" fontWeight="bold">
+            Letter {letterIndex + 1} of {total}
+          </text>
+          <text
+            x="160"
+            y="170"
+            fill={TFT.BROWN}
+            fontSize="22"
+            fontWeight="bold"
+            textAnchor="middle"
           >
             {letter.label}
-          </div>
-          <div className="text-[8px] opacity-70">Press mic and speak</div>
+          </text>
         </>
       )}
 
       {state === "correct" && (
         <>
-          <div className="text-[12px] font-extrabold" style={{ color: "#0a7a3a" }}>
+          <EyesPair
+            cxLeft={100}
+            cxRight={220}
+            cy={120}
+            rOuter={35}
+            rBlue={20}
+            rPupil={9}
+            shineDx={10}
+            shineDy={10}
+            rShine={6}
+          />
+          <rect x="48" y="48" width="70" height="8" rx="4" fill={TFT.BROWN} />
+          <rect x="202" y="48" width="70" height="8" rx="4" fill={TFT.BROWN} />
+          <circle cx="42" cy="155" r="18" fill={TFT.PINK} />
+          <circle cx="278" cy="155" r="18" fill={TFT.PINK} />
+          {/* Smile: green disc with BG mask on top to leave a half-moon */}
+          <circle cx="160" cy="195" r="34" fill={TFT.GREEN} />
+          <circle cx="160" cy="178" r="32" fill={TFT.BG} />
+          <rect x="93" y="155" width="134" height="44" fill={TFT.BG} />
+          <text x="10" y="25" fill={TFT.BLACK} fontSize="18" fontWeight="bold">
             Correct!
-          </div>
-          <HappyFace />
-          <div className="text-[10px] font-bold">
+          </text>
+          <text x="260" y="20" fill={TFT.BLACK} fontSize="14" fontWeight="bold">
             {score}/{total}
-          </div>
+          </text>
         </>
       )}
 
       {state === "wrong" && (
         <>
-          <div className="text-[12px] font-extrabold" style={{ color: "#a01a1a" }}>
+          <EyesPair
+            cxLeft={90}
+            cxRight={230}
+            cy={120}
+            rOuter={35}
+            rBlue={20}
+            rPupil={9}
+            shineDx={10}
+            shineDy={10}
+            rShine={6}
+          />
+          <rect x="48" y="60" width="70" height="8" rx="4" fill={TFT.BROWN} />
+          <rect x="202" y="60" width="70" height="8" rx="4" fill={TFT.BROWN} />
+          {/* Frown: red disc with BG mask below to leave an upside-down half-moon */}
+          <circle cx="160" cy="210" r="35" fill={TFT.RED} />
+          <circle cx="160" cy="195" r="33" fill={TFT.BG} />
+          <rect x="95" y="175" width="130" height="38" fill={TFT.BG} />
+          <text x="75" y="25" fill={TFT.BLACK} fontSize="18" fontWeight="bold">
             Try again!
-          </div>
-          <SadFace />
-          <div className="text-[10px] font-bold">
+          </text>
+          <text x="260" y="20" fill={TFT.BLACK} fontSize="14" fontWeight="bold">
             {score}/{total}
-          </div>
+          </text>
         </>
       )}
 
       {state === "score" && (
         <>
-          <div className="text-[11px] font-extrabold">Well done!</div>
-          <div
-            className="text-[18px] font-black text-center leading-tight"
-            style={{ color: "#a0791a" }}
-          >
-            Score
-            <br />
-            {score} / {total}
-          </div>
-          <div className="text-[10px]">{tierFor(score)}</div>
-          <div className="text-[14px] tracking-widest" style={{ color: "#d4af37" }}>
-            {Array.from({ length: total }).map((_, i) => (i < score ? "★" : "☆")).join(" ")}
-          </div>
+          <text x="50" y="65" fill={TFT.BLACK} fontSize="28" fontWeight="bold">
+            Well done!
+          </text>
+          <text x="88" y="135" fill={TFT.BROWN} fontSize="24" fontWeight="bold">
+            Score: {score} / {total}
+          </text>
+          <text x="80" y="175" fill={TFT.BLACK} fontSize="16">
+            {tierFor(score)}
+          </text>
+          {[80, 130, 180].map((x, i) => (
+            <text
+              key={x}
+              x={x}
+              y={215}
+              fill={i < score ? TFT.YELLOW : TFT.BROWN}
+              fontSize="34"
+              fontWeight="bold"
+            >
+              ★
+            </text>
+          ))}
         </>
       )}
-    </div>
-  );
-}
-
-function NeutralFace() {
-  return (
-    <svg width="60%" viewBox="0 0 120 90">
-      <circle cx="40" cy="35" r="6" fill="#2a1f00" />
-      <circle cx="80" cy="35" r="6" fill="#2a1f00" />
-      <line x1="45" y1="65" x2="75" y2="65" stroke="#2a1f00" strokeWidth="3" strokeLinecap="round" />
-    </svg>
-  );
-}
-function ListeningFace() {
-  return (
-    <svg width="55%" viewBox="0 0 140 90">
-      <circle cx="48" cy="35" r="9" fill="#fff" stroke="#2a1f00" strokeWidth="2.5" />
-      <circle cx="48" cy="35" r="4" fill="#2a1f00" />
-      <circle cx="92" cy="35" r="9" fill="#fff" stroke="#2a1f00" strokeWidth="2.5" />
-      <circle cx="92" cy="35" r="4" fill="#2a1f00" />
-      <ellipse cx="70" cy="68" rx="14" ry="10" fill="#2a1f00" />
-      <ellipse cx="70" cy="70" rx="9" ry="5" fill="#a01a1a" />
-    </svg>
-  );
-}
-function HappyFace() {
-  return (
-    <svg width="60%" viewBox="0 0 140 90">
-      <path d="M 38 32 Q 48 22 58 32" stroke="#2a1f00" strokeWidth="3" fill="none" strokeLinecap="round" />
-      <path d="M 82 32 Q 92 22 102 32" stroke="#2a1f00" strokeWidth="3" fill="none" strokeLinecap="round" />
-      <path d="M 42 58 Q 70 82 98 58" stroke="#0a7a3a" strokeWidth="4" fill="none" strokeLinecap="round" />
-    </svg>
-  );
-}
-function SadFace() {
-  return (
-    <svg width="60%" viewBox="0 0 140 90">
-      <path d="M 38 38 Q 48 28 58 38" stroke="#2a1f00" strokeWidth="3" fill="none" strokeLinecap="round" />
-      <path d="M 82 38 Q 92 28 102 38" stroke="#2a1f00" strokeWidth="3" fill="none" strokeLinecap="round" />
-      <circle cx="55" cy="45" r="2" fill="#3a8fd6" />
-      <circle cx="85" cy="45" r="2" fill="#3a8fd6" />
-      <path d="M 42 78 Q 70 56 98 78" stroke="#a01a1a" strokeWidth="4" fill="none" strokeLinecap="round" />
     </svg>
   );
 }
 
-// ---------- Overlay positions on circuit_image.png (% of image box) ----------
-// These are tuned to the uploaded Cirkit Designer schematic. If the image is
-// swapped, re-tune by inspecting it with the browser inspector.
+// ---------- Overlay positions on circuit_image.png (% of image container) ----------
+// The container preserves the image aspect ratio (3000 x 2491). These
+// percentages sit over the actual hardware in the photo: the black ILI9341
+// area, the breadboard push button, and the INMP441 mic module. Adjust here
+// only if the image changes.
 const OVERLAYS = {
-  // Black ILI9341 screen area inside the red bezel
-  tft: { left: 10.7, top: 28.8, width: 17.5, height: 43 },
-  // Push button on breadboard (gray square + brown plunger)
-  button: { left: 32.2, top: 51.0, width: 9.5, height: 11 },
-  // INMP441 microphone module bottom-right
-  mic: { left: 81.0, top: 77.5, width: 13, height: 13.5 },
+  tft: { left: 10.7, top: 29.0, width: 16.4, height: 42.0 },
+  button: { left: 32.4, top: 51.4, width: 8.8, height: 10.4 },
+  mic: { left: 82.0, top: 77.8, width: 11.5, height: 12.5 },
 };
 
 export const BuiltInHardwareDemo: React.FC = () => {
@@ -542,7 +617,7 @@ export const BuiltInHardwareDemo: React.FC = () => {
               draggable={false}
             />
 
-            {/* TFT overlay (live screen content) */}
+            {/* TFT overlay (live screen content) — clipped strictly to the black ILI9341 area */}
             <div
               className="absolute pointer-events-none"
               style={{
@@ -550,8 +625,7 @@ export const BuiltInHardwareDemo: React.FC = () => {
                 top: `${OVERLAYS.tft.top}%`,
                 width: `${OVERLAYS.tft.width}%`,
                 height: `${OVERLAYS.tft.height}%`,
-                boxShadow:
-                  "0 0 0 1px rgba(212,175,55,0.45), 0 0 14px rgba(212,175,55,0.35)",
+                overflow: "hidden",
               }}
               data-testid="tft-overlay"
             >
@@ -564,69 +638,48 @@ export const BuiltInHardwareDemo: React.FC = () => {
               />
             </div>
 
-            {/* Push button hotspot */}
+            {/* Push button hotspot — transparent; only outlines/labels on hover */}
             <button
               onClick={startSession}
-              title="Press to Start"
-              aria-label="Press to Start"
+              title="GPIO12 Start Button"
+              aria-label="GPIO12 Start Button"
               data-testid="button-builtin-gpio12"
-              className="absolute group cursor-pointer"
+              className="absolute group cursor-pointer rafiq-hotspot"
               style={{
                 left: `${OVERLAYS.button.left}%`,
                 top: `${OVERLAYS.button.top}%`,
                 width: `${OVERLAYS.button.width}%`,
                 height: `${OVERLAYS.button.height}%`,
-                background: pressed
-                  ? "rgba(212,175,55,0.45)"
-                  : "rgba(212,175,55,0.18)",
-                border: "2px solid rgba(212,175,55,0.85)",
-                borderRadius: 8,
-                boxShadow: pressed
-                  ? "inset 0 4px 8px rgba(0,0,0,0.4)"
-                  : "0 0 14px rgba(212,175,55,0.45)",
-                transform: pressed ? "scale(0.95)" : "scale(1)",
-                transition: "all 120ms ease",
+                borderRadius: 6,
+                ...(pressed ? { transform: "scale(0.96)" } : null),
               }}
+              data-active={pressed ? "true" : "false"}
             >
-              <span className="absolute -bottom-7 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded bg-[#05050f] border border-primary/60 text-[10px] text-primary font-mono whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
-                Press to Start
+              <span className="absolute -bottom-6 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded bg-[#05050f]/90 border border-primary/40 text-[10px] text-primary font-mono whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+                GPIO12 Start Button
               </span>
             </button>
 
-            {/* Mic hotspot */}
+            {/* Mic hotspot — transparent; thin pulsing outline while listening */}
             <button
               onClick={handleMicClick}
               disabled={micListening}
-              title="Click to speak"
-              aria-label="INMP441 microphone — click to speak"
+              title="AI Mic Bridge"
+              aria-label="AI Mic Bridge"
               data-testid="button-builtin-mic"
-              className="absolute group"
+              className="absolute group rafiq-hotspot"
               style={{
                 left: `${OVERLAYS.mic.left}%`,
                 top: `${OVERLAYS.mic.top}%`,
                 width: `${OVERLAYS.mic.width}%`,
                 height: `${OVERLAYS.mic.height}%`,
-                background: micListening
-                  ? "rgba(212,175,55,0.55)"
-                  : "rgba(200,132,240,0.18)",
-                border: micListening
-                  ? "2px solid rgba(212,175,55,0.95)"
-                  : "2px solid rgba(200,132,240,0.85)",
                 borderRadius: "50%",
-                boxShadow: micListening
-                  ? "0 0 22px rgba(212,175,55,0.65)"
-                  : "0 0 14px rgba(200,132,240,0.45)",
                 cursor: micListening ? "default" : "pointer",
-                animation: micListening ? "rafiqMicPulse 1.2s ease-in-out infinite" : "none",
               }}
+              data-active={micListening ? "true" : "false"}
             >
-              <Mic
-                className="absolute inset-0 m-auto"
-                style={{ color: micListening ? "#2a1f00" : "#d4af37" }}
-                size={20}
-              />
-              <span className="absolute -bottom-7 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded bg-[#05050f] border border-primary/60 text-[10px] text-primary font-mono whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
-                {micListening ? "Listening…" : "Click to speak"}
+              <span className="absolute -bottom-6 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded bg-[#05050f]/90 border border-primary/40 text-[10px] text-primary font-mono whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+                AI Mic Bridge
               </span>
             </button>
           </div>
@@ -695,9 +748,31 @@ export const BuiltInHardwareDemo: React.FC = () => {
       </section>
 
       <style>{`
-        @keyframes rafiqMicPulse {
-          0%, 100% { transform: scale(1); }
-          50% { transform: scale(1.08); }
+        @keyframes rafiqHotspotPulse {
+          0%, 100% {
+            box-shadow: 0 0 0 0 rgba(224,183,48,0.45),
+                        0 0 10px rgba(224,183,48,0.25);
+          }
+          50% {
+            box-shadow: 0 0 0 4px rgba(224,183,48,0),
+                        0 0 14px rgba(224,183,48,0.45);
+          }
+        }
+        .rafiq-hotspot {
+          background: transparent;
+          border: 1px solid rgba(224,183,48,0);
+          box-shadow: none;
+          transition: border-color 160ms ease, box-shadow 160ms ease,
+                      transform 120ms ease;
+        }
+        .rafiq-hotspot:hover {
+          border-color: rgba(224,183,48,0.55);
+          box-shadow: 0 0 10px rgba(224,183,48,0.25);
+        }
+        .rafiq-hotspot[data-active="true"] {
+          border-color: rgba(224,183,48,0.75);
+          box-shadow: 0 0 14px rgba(224,183,48,0.35);
+          animation: rafiqHotspotPulse 1.4s ease-in-out infinite;
         }
       `}</style>
     </div>
