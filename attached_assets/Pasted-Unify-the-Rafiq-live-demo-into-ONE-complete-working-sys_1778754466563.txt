@@ -1,0 +1,308 @@
+Unify the Rafiq live demo into ONE complete working system.
+
+The current Live Demo tab is too crowded. It has separate buttons for start, correct, wrong, Wokwi, microphone test, Firebase cards, and backup simulator. I do not want separate disconnected demos.
+
+I want one clear working demo where my laptop/Replit showcase acts as the toy.
+
+Important:
+Do NOT break the working microphone recognition logic.
+Do NOT rewrite the speech recognition setup.
+Only connect the existing working microphone logic into the unified toy flow.
+
+Use the circuit image I already uploaded as the visual reference for the hardware look.
+
+Main goal:
+Create ONE integrated demo called:
+
+"Rafiq Live Toy Demo"
+
+In this demo:
+- The child presses the physical-looking toy button in the Replit demo.
+- The session must NOT start before this button is pressed.
+- When the button is pressed, clear old Firebase session values.
+- Start a completely new session.
+- Randomly choose 3 unique letters from the 6 Rafiq letters.
+- Show the first chosen letter on the Replit TFT screen.
+- Start the listening step.
+- The child speaks into the Replit/browser microphone.
+- Speech recognition returns the transcript.
+- The app compares the transcript with the expected pronunciation.
+- If correct, write correct to Firebase and show happy face.
+- If wrong, write wrong to Firebase and show sad face.
+- Move to the next letter.
+- Continue until all 3 letters are finished.
+- Show final score.
+
+Remove or hide the confusing separate demo controls:
+- Hide separate "Simulate Correct" button.
+- Hide separate "Simulate Wrong" button.
+- Hide separate "Start Session" button that is not part of the toy button.
+- Hide separate "Reset" button from the main demo.
+- Hide or collapse the Wokwi iframe under an optional section called "Advanced Hardware Simulation Backup".
+- Hide the standalone microphone test from the main flow, or move it to a collapsed "Mic Debug Test" section.
+
+The main visible demo should be only one flow:
+1. Hardware visual
+2. TFT screen
+3. Toy button
+4. Microphone component
+5. Firebase status panel
+6. Parent-style progress/result summary
+
+Hardware visual requirements:
+Create a hardware-style layout that visually includes:
+- ESP32 board
+- ILI9341 TFT screen
+- Push button
+- INMP441 microphone
+- DFPlayer Mini
+- Speaker
+- LiPo battery
+- TP4056 charging module
+- Wires between components
+
+The ESP32, battery, speaker, DFPlayer, and TP4056 can be decorative.
+The push button and microphone must be functional.
+
+Functional components:
+1. Push Button:
+- Looks like a real button.
+- Label: "Press to Start"
+- When clicked:
+  - clear previous session data from Firebase
+  - reset local score to 0
+  - reset current index to 0
+  - choose 3 unique random letters
+  - write the first letter to Firebase
+  - change TFT screen to listening state
+  - enable the microphone step
+
+2. TFT Screen:
+The TFT screen should look like the ILI9341 display:
+- black bezel
+- 320x240 landscape aspect ratio
+- warm white screen background
+- cute Rafiq face
+
+TFT states:
+A. Before session:
+- neutral face
+- text: "Press to Start!"
+
+B. Listening:
+- listening face
+- text: "Letter 1 of 3" / "Letter 2 of 3" / "Letter 3 of 3"
+- show the current letter label:
+  AYN, HA, KHA, GHAYN, QAF, SAD
+- show Arabic letter:
+  ع ح خ غ ق ص
+- show "Press mic and speak"
+
+C. Correct:
+- happy face
+- text: "Correct!"
+- show score X/3
+
+D. Wrong:
+- sad face
+- text: "Try again!"
+- show score X/3
+
+E. Final score:
+- text: "Well done!"
+- show "Score: X / 3"
+- score 3: "Amazing!"
+- score 2: "Great job!"
+- score 0 or 1: "Keep going!"
+
+3. Microphone component:
+Add a visible INMP441 microphone module in the hardware scene.
+It should be clickable.
+
+When the current state is listening:
+- clicking the microphone component starts the existing browser speech recognition.
+- while listening, the mic should glow or pulse.
+- after recognition returns text, show the recognized text.
+- compare it with the expected pronunciation.
+- write result to Firebase.
+- update TFT face.
+
+Important:
+The microphone should only be active during the listening state.
+If the session has not started, clicking the mic should show:
+"Press the toy button first."
+
+Firebase behavior:
+When the toy button is pressed, clear old values first.
+
+Use Firebase remove or set null for:
+- /session/current
+- /session/results
+- /session/summary
+- /session/score
+
+Then write:
+/session/score = 0
+
+When a new letter starts, write:
+/session/current =
+{
+  letter: currentLetter.key,
+  letterArabic: currentLetter.arabic,
+  letterLabel: currentLetter.label,
+  expected: currentLetter.accepted[0],
+  status: "listening",
+  result: "pending",
+  recognizedText: "",
+  index: currentIndex + 1,
+  total: 3
+}
+
+When speech recognition returns the transcript:
+Compare using the fresh transcript directly, not old React state.
+
+If correct:
+/session/current/result = "correct"
+/session/current/isCorrect = true
+/session/current/recognizedText = transcript
+
+If wrong:
+/session/current/result = "wrong"
+/session/current/isCorrect = false
+/session/current/recognizedText = transcript
+
+Then write:
+/session/results/{currentIndex} =
+{
+  letter: currentLetter.key,
+  letterArabic: currentLetter.arabic,
+  expected: currentLetter.accepted[0],
+  recognizedText: transcript,
+  correct: true or false
+}
+
+Also update:
+/session/score = score
+
+When the session ends, write:
+/session/summary =
+{
+  complete: true,
+  score: score,
+  total: 3
+}
+
+Letter mapping:
+Use this exact list:
+
+const RAFIQ_LETTERS = [
+  {
+    key: "ayn",
+    arabic: "ع",
+    label: "AYN",
+    displayName: "Ayn - ع",
+    accepted: ["عين", "ع"]
+  },
+  {
+    key: "ha",
+    arabic: "ح",
+    label: "HA",
+    displayName: "Ha - ح",
+    accepted: ["حاء", "ح"]
+  },
+  {
+    key: "kha",
+    arabic: "خ",
+    label: "KHA",
+    displayName: "Kha - خ",
+    accepted: ["خاء", "خ"]
+  },
+  {
+    key: "ghayn",
+    arabic: "غ",
+    label: "GHAYN",
+    displayName: "Ghayn - غ",
+    accepted: ["غين", "غ"]
+  },
+  {
+    key: "qaf",
+    arabic: "ق",
+    label: "QAF",
+    displayName: "Qaf - ق",
+    accepted: ["قاف", "ق"]
+  },
+  {
+    key: "sad",
+    arabic: "ص",
+    label: "SAD",
+    displayName: "Sad - ص",
+    accepted: ["صاد", "ص"]
+  }
+];
+
+Use this normalization:
+
+function normalizeArabic(text) {
+  return String(text || "")
+    .trim()
+    .replace(/[\u064B-\u065F\u0670]/g, "")
+    .replace(/ـ/g, "")
+    .replace(/[أإآٱ]/g, "ا")
+    .replace(/ة/g, "ه")
+    .replace(/ى/g, "ي")
+    .replace(/[^\u0600-\u06FFa-zA-Z]/g, "")
+    .replace(/\s+/g, "");
+}
+
+Use this comparison:
+
+function checkPronunciation(letterKey, transcript) {
+  const item =
+    RAFIQ_LETTERS.find(l => l.key === letterKey) ||
+    RAFIQ_LETTERS.find(l => l.arabic === letterKey) ||
+    RAFIQ_LETTERS.find(l => l.label === letterKey);
+
+  if (!item) return false;
+
+  const normalizedTranscript = normalizeArabic(transcript);
+
+  return item.accepted
+    .map(value => normalizeArabic(value))
+    .some(value => value === normalizedTranscript);
+}
+
+Very important:
+Inside the speech recognition result handler, compare using the transcript directly:
+
+const transcript = event.results[0][0].transcript;
+const isCorrect = checkPronunciation(currentLetter.key, transcript);
+
+Do NOT compare using old state like recognizedText.
+
+Session flow:
+After a result is shown:
+- Keep happy/sad face for 1.5 seconds.
+- Then automatically move to the next letter.
+- If 3 letters are finished, show score screen.
+- Do not allow another session to start until the score screen is done, unless the user presses a reset/new session button after completion.
+
+UI status panel:
+Add a small side panel titled "Live Session State" showing:
+- Session: idle / listening / result / complete
+- Current letter
+- Expected pronunciation
+- Recognized speech
+- Result
+- Score
+- Firebase path being updated
+
+Design:
+- Keep dark navy and gold theme.
+- Make the hardware scene visually similar to the uploaded circuit image.
+- Components should be labeled.
+- Wires can be decorative SVG lines.
+- The demo should look clean and not overwhelming.
+- The main story should be obvious to judges:
+  "Press button → letter appears → speak → AI checks → face reacts → score."
+
+Do not remove the existing code completely, but reorganize the Live Demo tab so the unified toy demo is the main visible part.
