@@ -1,6 +1,27 @@
-# [Project name]
+# Rafiq — رفيق
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+A cinematic React presentation web app built as a live backdrop for the Arab AI Olympiad 2026 talk on Rafiq, an AI-powered Arabic pronunciation learning toy. Six tabs (Problem, How It Works, The Toy, Circuit, Live Demo, Parent App) with live Firebase data, Wokwi/3D iframe embeds, and a click-to-enter opening animation.
+
+## Product
+
+- Opening screen embeds an existing Arabic letter animation; click anywhere to enter the deck.
+- Tabs walk through the problem, the device flow, the physical toy, the circuit (with click-to-zoom schematic), a live Firebase-backed demo with Wokwi simulator, and a parent-app iframe slot.
+- Live Demo tab subscribes to a public Firebase Realtime Database (`rafiq-2026-default-rtdb`) and lets the presenter simulate correct/wrong, start, and reset sessions in real time.
+- Parent app URL is pasteable at presentation time and persisted via localStorage.
+
+## Where things live
+
+- `artifacts/rafiq/src/App.tsx` — opening screen + tab shell with framer-motion transitions
+- `artifacts/rafiq/src/tabs/` — one file per tab
+- `artifacts/rafiq/src/components/IframeEmbed.tsx`, `Lightbox.tsx` — shared visual primitives
+- `artifacts/rafiq/src/lib/firebase.ts` — Firebase init (single instance via `getApps()`)
+- `artifacts/rafiq/public/circuit_image.png` — drop the schematic here; the Circuit tab references it
+
+## Gotchas
+
+- `circuit_image.png` is not yet uploaded — the Circuit tab shows a graceful placeholder until you drop it into `artifacts/rafiq/public/`.
+- The Parent App tab starts blank; paste the published parent-app URL into the input and press Load.
+- The Firebase config is a public demo project — safe to embed client-side.
 
 ## Run & Operate
 

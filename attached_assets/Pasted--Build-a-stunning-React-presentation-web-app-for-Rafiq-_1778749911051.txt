@@ -1,0 +1,150 @@
+
+
+Build a stunning React presentation web app for "Rafiq — رفيق", an AI-powered Arabic pronunciation learning toy presented at the Arab AI Olympiad 2026. We will be speaking during the presentation — this app is the visual backdrop. Do not rebuild anything — embed existing resources as iframes where indicated.
+OPENING SCREEN — full screen before anything:
+Dark navy (#0a0a1a) background with:
+
+Embed this existing animation as a full screen iframe with no borders, no scrollbars, pointer-events enabled: https://arabic-letter-buddy.replit.app
+After 4 seconds show a subtle pulsing "Click to enter" prompt at the bottom in gold
+Clicking anywhere transitions to the main app with a smooth fade
+
+
+MAIN APP — fixed top navigation, dark navy, gold active tab, smooth fade between tabs
+
+TAB 1 — The Problem
+Full width dark section with:
+Large gold heading: "The Problem"
+Opening statement in large white text centered:
+"Arabic is one of the most phonetically complex languages in the world."
+Show these 6 Arabic letters large and glowing in gold, centered:
+ع ح خ غ ق ص
+Subtitle: "These sounds have no equivalent in any other language"
+Three problem cards side by side, dark background, gold border:
+
+Card 1: "Access Gap" — Most families cannot afford private Arabic tutors. Classroom teachers have no time for individual pronunciation feedback.
+Card 2: "Consistency Gap" — Children need daily repeated practice to internalize correct pronunciation. No autonomous daily system exists for young children.
+Card 3: "Engagement Gap" — Existing apps require screens, parental setup, and internet. None work well for children aged 3–8.
+
+Bold statement centered in gold large font:
+"No physical autonomous Arabic pronunciation device exists anywhere in the Arab world."
+Comparison table below:
+What exists todayWhat Rafiq addsHuman teachers — expensive, unavailable dailyPhysical companion — child names it, forms a daily routineSmartphone apps — require setup, screen time, internetAutonomous daily session — calls child at scheduled timeYouTube videos — passive, no feedbackReal-time AI feedback — classifies pronunciation instantlyAll require parental involvementOffline-first — works without internet
+
+TAB 2 — How It Works
+Embed this iframe full width height 550px no border no scrollbar:
+https://arabic-letter-buddy.replit.app/rafiq-explainer/
+Label above: "From daily call to parent dashboard"
+Below iframe — horizontal numbered timeline:
+
+Clock — "Parent sets daily time → Rafiq calls child by name"
+Button — "Child presses button → session begins"
+Speaker — "Rafiq speaks Arabic letter"
+Mic — "Child repeats → microphone captures voice"
+Brain — "Google Speech Recognition classifies pronunciation"
+Face — "ESP32 reads result → TFT face reacts happy or sad"
+Cloud — "Session syncs to Firebase via WiFi"
+Phone — "Parent sees progress instantly"
+
+AI concepts card below timeline, dark background gold border:
+Title: "5 AIO AI Concepts in Rafiq"
+
+Machine Learning — Phoneme classification using Google Speech Recognition
+Perception — INMP441 microphone captures real voice in real time
+Representation & Reasoning — ESP32 decides correct/incorrect and reacts
+Natural Interaction — Child speaks naturally, no special commands needed
+Societal Impact — Improving Arabic literacy from early childhood
+
+
+TAB 3 — The Toy
+Embed this iframe full width height 550px no border:
+https://arabic-letter-buddy.replit.app/rafiq-3d/
+Label above: "Rafiq — 3D model showing all internal components"
+Below — two columns:
+Left: "The Concept"
+"Rafiq sits on the child's desk. The child names it and builds a relationship with it. Every day at a parent-set time, Rafiq lights up, calls the child by name, and invites them to a pronunciation session. The child presses the button to begin."
+Right: Component grid two columns:
+
+ESP32 — Brain + WiFi
+ILI9341 TFT — Animated face
+INMP441 Mic — Captures voice
+DFPlayer Mini — Plays audio
+3W Speaker — Outputs sound
+Push Button — Starts session
+LiPo 2000mAh — 3-5hr battery
+TP4056 — USB-C charging
+
+Gold badge centered: "Total cost: under ₪250"
+
+TAB 4 — The Circuit
+Top: Display this image full width, clickable lightbox (click to expand full screen, click or press ESC to close):
+Image file name: circuit_image.png — I will upload this file to the project
+Caption: "Complete wiring schematic — all components and GPIO pin connections"
+Below: Pin connection table dark background monospace font:
+ComponentESP32 PinTFT DCGPIO2TFT CSGPIO5TFT CLKGPIO18TFT MOSIGPIO23TFT RSTGPIO4TFT LED3.3VINMP441 SCKGPIO14INMP441 SDGPIO32INMP441 WSGPIO15INMP441 L/RGNDDFPlayer RXGPIO16 via 1kΩPush ButtonGPIO12All VCC3.3VAll GNDGNDBattery+TP4056 B+TP4056 OUT+ESP32 VIN
+
+TAB 5 — Live Demo
+Three sections stacked:
+Section A — ESP32 Simulation
+Label: "ESP32 Simulation — running live on Wokwi"
+Embed iframe full width height 500px:
+https://wokwi.com/projects/463626809744230401
+Note: "Press the button to start a session. The face reacts based on Firebase results."
+Section B — Python Bridge
+Label: "Python Bridge Script — runs on laptop during demo"
+Dark code block syntax highlighted:
+python# Rafiq — Arabic Pronunciation Bridge
+# Runs on laptop during the live demo
+# Watches Firebase for current letter
+# Listens via Google Speech Recognition (ar-SA + en-US)
+# Sends "correct" or "wrong" back to Firebase
+# ESP32 face reacts in real time
+# Keyboard override: C = correct, W = wrong, Q = quit
+
+FIREBASE_URL = "https://rafiq-2026-default-rtdb.firebaseio.com"
+
+# Flow:
+# 1. Poll /session/current for new letter
+# 2. Speak letter name using pyttsx3
+# 3. Listen via INMP441 mic (device_index=3, sample_rate=48000)
+# 4. Send audio to Google Speech Recognition
+# 5. Match against Arabic phoneme keywords
+# 6. Write "correct" or "wrong" to /session/current/result
+# 7. ESP32 reads result and animates face
+Section C — Live Firebase
+Label: "Firebase Realtime Database — live session data"
+Firebase config:
+
+apiKey: "AIzaSyA_bIfwhTgBRa8gdyz4lVcy0sdyU5BwrWs"
+databaseURL: "https://rafiq-2026-default-rtdb.firebaseio.com"
+
+Show live updating cards using onValue listeners:
+
+Current letter: /session/current/letter
+Status: /session/current/status
+Result: /session/current/result — green ✅ if "correct", red ❌ if "wrong", spinner if "pending"
+Score: /session/score
+
+Four buttons:
+
+"Simulate Correct ✅" — writes "correct" to /session/current/result
+"Simulate Wrong ❌" — writes "wrong" to /session/current/result
+"Start Session" — writes {letter:"ع", status:"listening", result:"pending"} to /session/current
+"Reset" — writes {letter:"", status:"idle", result:"idle"} to /session/current
+
+
+TAB 6 — Parent App
+Label: "Live Parent Dashboard — reads real session data from Firebase"
+Show a placeholder box with text: "Parent app URL — replace [PARENT_APP_URL] with published Replit URL"
+Embed iframe full width height 650px: [PARENT_APP_URL]
+Note: "Parents install this as a PWA on their phone. All data updates in real time."
+
+Technical requirements:
+
+React with hooks
+Firebase Realtime Database SDK — onValue listeners only
+Smooth fade transition between tabs
+All iframes: no border, no scrollbar, loading spinner while loading, sandbox="allow-scripts allow-same-origin allow-forms"
+Circuit image lightbox — click to expand, ESC or click outside to close
+Responsive for 13 inch laptop screen
+No external UI libraries except Firebase SDK
+Upload circuit_image.png to public folder and reference as /circuit_image.png

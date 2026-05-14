@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Rafiq — رفيق Presentation"
+version = "1.0.0"
+id = "artifacts/rafiq"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 21811
+
+[services.development]
+run = "pnpm --filter @workspace/rafiq run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/rafiq", "run", "build" ]
+publicDir = "artifacts/rafiq/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "21811"
+BASE_PATH = "/"
