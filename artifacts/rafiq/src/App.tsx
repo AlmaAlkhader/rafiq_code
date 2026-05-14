@@ -123,6 +123,38 @@ function App() {
 
   const ActiveComponent = TABS.find((t) => t.id === active)!.Component;
 
+  useEffect(() => {
+    if (!entered) return;
+    const handler = (e: KeyboardEvent) => {
+      const isPrev = e.key === "ArrowLeft" || e.key === "PageUp";
+      const isNext = e.key === "ArrowRight" || e.key === "PageDown";
+      if (!isPrev && !isNext) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (
+        tag === "INPUT" ||
+        tag === "TEXTAREA" ||
+        tag === "SELECT" ||
+        tag === "IFRAME" ||
+        target?.isContentEditable
+      ) {
+        return;
+      }
+      e.preventDefault();
+      setActive((current) => {
+        const idx = TABS.findIndex((t) => t.id === current);
+        if (idx === -1) return current;
+        const nextIdx = isNext
+          ? Math.min(TABS.length - 1, idx + 1)
+          : Math.max(0, idx - 1);
+        return TABS[nextIdx].id;
+      });
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [entered]);
+
   return (
     <div className="min-h-screen starfield text-foreground">
       <AnimatePresence>
