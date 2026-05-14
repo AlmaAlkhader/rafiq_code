@@ -1,0 +1,76 @@
+Add a new microphone test section to the Rafiq React presentation app.
+
+Goal:
+Recreate the behavior of my Python script inside the Replit web app.
+
+The original Python script:
+- Listens through the microphone
+- Sends audio to Google Speech Recognition
+- Prints what Google hears in Arabic and English
+- Keeps running until stopped
+- Helps us test how Arabic letter names are transcribed
+
+But do NOT use Python microphone access in the deployed Replit app, because the browser microphone belongs to the user's device, not the Replit server.
+
+Instead, implement the same experience using the browser Web Speech API.
+
+Add a new section in the Live Demo tab called:
+
+"Rafiq — Microphone Test"
+
+UI requirements:
+1. Dark navy background matching the existing Rafiq theme.
+2. Gold heading: "Rafiq — Microphone Test"
+3. Short explanation:
+   "This tool listens through the browser microphone and shows what speech recognition hears when you say Arabic letter names."
+4. Show the suggested test letters:
+   عين
+   حاء
+   خاء
+   غين
+   قاف
+   صاد
+5. Add two buttons:
+   - "Start Arabic Test"
+   - "Start English Test"
+6. Add a third button:
+   - "Clear Results"
+7. Add a result history area that shows every attempt:
+   - Attempt number
+   - Language used: Arabic ar-SA or English en-US
+   - Recognized text
+   - Status: listening / processing / success / error
+8. Add a browser support warning:
+   "Use Chrome or Edge for best speech recognition support."
+
+Technical requirements:
+1. Use React hooks only.
+2. Use:
+   window.SpeechRecognition || window.webkitSpeechRecognition
+3. For Arabic:
+   recognition.lang = "ar-SA"
+4. For English:
+   recognition.lang = "en-US"
+5. Use:
+   recognition.continuous = false
+   recognition.interimResults = false
+   recognition.maxAlternatives = 1
+6. When the user clicks Start Arabic Test:
+   - Start listening
+   - Show status "Listening..."
+   - When speech is recognized, display the Arabic transcription
+7. When the user clicks Start English Test:
+   - Start listening
+   - Show status "Listening..."
+   - When speech is recognized, display the English transcription
+8. Handle these errors clearly:
+   - no-speech
+   - audio-capture
+   - not-allowed
+   - network
+   - unsupported browser
+9. Do not remove the existing Python Bridge section. Keep it as the explanation for the real laptop/hardware bridge.
+10. This new browser microphone test should appear before the Python Bridge section in the Live Demo tab.
+
+Important:
+The original Python script should remain shown as the "real hardware/laptop bridge" explanation, but the actual Replit web app microphone test must use browser speech recognition.

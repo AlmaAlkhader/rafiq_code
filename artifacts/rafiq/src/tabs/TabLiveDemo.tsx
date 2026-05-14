@@ -128,6 +128,321 @@ function ScoreDisplay({ score }: { score: Score }) {
   );
 }
 
+type MicAttempt = {
+  n: number;
+  lang: "ar-SA" | "en-US";
+  text: string;
+  status: "listening" | "processing" | "success" | "error";
+  errorMsg?: string;
+  at: number;
+};
+
+const MIC_ERROR_MESSAGES: Record<string, string> = {
+  "no-speech": "No speech detected. Try speaking closer to the microphone.",
+  "audio-capture": "No microphone found. Check your device.",
+  "not-allowed": "Microphone access blocked. Allow it in your browser settings.",
+  network: "Network error reaching the speech service.",
+};
+
+const MicTestSection: React.FC = () => {
+  const [attempts, setAttempts] = useState<MicAttempt[]>([]);
+  const [activeLang, setActiveLang] = useState<"ar-SA" | "en-US" | null>(null);
+  const [liveAr, setLiveAr] = useState<string>("");
+  const [liveEn, setLiveEn] = useState<string>("");
+  const [liveStatus, setLiveStatus] = useState<string>("");
+  const [liveLang, setLiveLang] = useState<string>("");
+  const [liveUpdated, setLiveUpdated] = useState<number | null>(null);
+
+  useEffect(() => {
+    const unsubs = [
+      onValue(ref(db, "/session/micTest/arabicResult"), (s) => setLiveAr(s.val() ?? "")),
+      onValue(ref(db, "/session/micTest/englishResult"), (s) => setLiveEn(s.val() ?? "")),
+      onValue(ref(db, "/session/micTest/status"), (s) => setLiveStatus(s.val() ?? "")),
+      onValue(ref(db, "/session/micTest/lastLanguage"), (s) => setLiveLang(s.val() ?? "")),
+      onValue(ref(db, "/session/micTest/lastUpdated"), (s) => setLiveUpdated(s.val() ?? null)),
+    ];
+    return () => unsubs.forEach((u) => u());
+  }, []);
+
+  const supported =
+    typeof window !== "undefined" &&
+    !!(
+      (window as unknown as { SpeechRecognition?: unknown }).SpeechRecognition ||
+      (window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition
+    );
+
+  const writeStatus = (status: string) =>
+    update(ref(db, "/session/micTest"), { status, lastUpdated: Date.now() });
+
+  const start = (lang: "ar-SA" | "en-US") => {
+    if (!supported) {
+      const n = attempts.length + 1;
+      setAttempts((a) => [
+        { n, lang, text: "", status: "error", errorMsg: "Browser does not support speech recognition. Use Chrome or Edge.", at: Date.now() },
+        ...a,
+      ]);
+      writeStatus("unsupported");
+      return;
+    }
+    if (activeLang) return;
+
+    const Ctor =
+      (window as unknown as { SpeechRecognition?: new () => SpeechRecognitionLike })
+        .SpeechRecognition ||
+      (window as unknown as { webkitSpeechRecognition?: new () => SpeechRecognitionLike })
+        .webkitSpeechRecognition;
+    if (!Ctor) return;
+
+    const rec = new Ctor() as SpeechRecognitionLike & { maxAlternatives?: number };
+    rec.lang = lang;
+    rec.continuous = false;
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+
+    const n = attempts.length + 1;
+    const at = Date.now();
+    setAttempts((a) => [{ n, lang, text: "", status: "listening", at }, ...a]);
+    setActiveLang(lang);
+    update(ref(db, "/session/micTest"), {
+      status: "listening",
+      lastLanguage: lang,
+      lastUpdated: at,
+    });
+
+    rec.onresult = (e) => {
+      const transcript = e.results[0]?.[0]?.transcript ?? "";
+      setAttempts((a) =>
+        a.map((x) =>
+          x.n === n && x.at === at ? { ...x, text: transcript, status: "success" } : x,
+        ),
+      );
+      const updates: Record<string, unknown> = {
+        status: "success",
+        lastLanguage: lang,
+        lastUpdated: Date.now(),
+      };
+      if (lang === "ar-SA") updates.arabicResult = transcript;
+      else updates.englishResult = transcript;
+      update(ref(db, "/session/micTest"), updates);
+    };
+
+    rec.onerror = (e) => {
+      const msg = MIC_ERROR_MESSAGES[e.error] ?? `Error: ${e.error}`;
+      setAttempts((a) =>
+        a.map((x) =>
+          x.n === n && x.at === at ? { ...x, status: "error", errorMsg: msg } : x,
+        ),
+      );
+      update(ref(db, "/session/micTest"), {
+        status: `error:${e.error}`,
+        lastLanguage: lang,
+        lastUpdated: Date.now(),
+      });
+    };
+
+    rec.onend = () => {
+      setActiveLang(null);
+      setAttempts((a) =>
+        a.map((x) =>
+          x.n === n && x.at === at && x.status === "listening"
+            ? { ...x, status: "processing" }
+            : x,
+        ),
+      );
+    };
+
+    try {
+      rec.start();
+    } catch (err) {
+      const msg = (err as Error).message;
+      setAttempts((a) =>
+        a.map((x) =>
+          x.n === n && x.at === at ? { ...x, status: "error", errorMsg: msg } : x,
+        ),
+      );
+      setActiveLang(null);
+      writeStatus("error");
+    }
+  };
+
+  const clearResults = () => setAttempts([]);
+
+  const fmtTime = (ms: number | null) =>
+    ms ? new Date(ms).toLocaleTimeString() : "—";
+
+  return (
+    <section className="space-y-4">
+      <div className="bg-card border border-border rounded-xl p-6 space-y-6">
+        <div>
+          <h3 className="text-2xl font-serif text-primary gold-glow">
+            Rafiq — Microphone Test
+          </h3>
+          <p className="text-sm text-muted-foreground mt-2">
+            This tool listens through the browser microphone and shows what speech
+            recognition hears when you say Arabic letter names.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap gap-3 items-center">
+          <span className="text-xs uppercase tracking-wider text-muted-foreground">
+            Try saying:
+          </span>
+          {["عين", "حاء", "خاء", "غين", "قاف", "صاد"].map((w) => (
+            <span
+              key={w}
+              className="arabic-font text-2xl text-primary px-3 py-1 rounded-md bg-[#05050f] border border-primary/20"
+              dir="rtl"
+            >
+              {w}
+            </span>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap gap-3">
+          <button
+            onClick={() => start("ar-SA")}
+            disabled={activeLang !== null}
+            className="px-6 py-3 rounded-lg bg-primary text-primary-foreground hover:brightness-110 transition-all font-medium shadow-[0_0_20px_rgba(212,175,55,0.3)] disabled:opacity-60 disabled:cursor-not-allowed inline-flex items-center gap-2"
+            data-testid="button-mictest-arabic"
+          >
+            {activeLang === "ar-SA" ? (
+              <>
+                <Loader2 className="w-5 h-5 animate-spin" /> Listening (Arabic)…
+              </>
+            ) : (
+              <>
+                <Mic className="w-5 h-5" /> Start Arabic Test
+              </>
+            )}
+          </button>
+          <button
+            onClick={() => start("en-US")}
+            disabled={activeLang !== null}
+            className="px-6 py-3 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/25 transition-colors font-medium disabled:opacity-60 disabled:cursor-not-allowed inline-flex items-center gap-2"
+            data-testid="button-mictest-english"
+          >
+            {activeLang === "en-US" ? (
+              <>
+                <Loader2 className="w-5 h-5 animate-spin" /> Listening (English)…
+              </>
+            ) : (
+              <>
+                <Mic className="w-5 h-5" /> Start English Test
+              </>
+            )}
+          </button>
+          <button
+            onClick={clearResults}
+            className="px-6 py-3 rounded-lg bg-secondary border border-border text-foreground hover:bg-secondary/70 transition-colors font-medium"
+            data-testid="button-mictest-clear"
+          >
+            Clear Results
+          </button>
+        </div>
+
+        {/* Live Firebase mic test snapshot */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <div className="bg-[#05050f] border border-border rounded-lg p-4">
+            <div className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1">
+              Latest Arabic (Firebase)
+            </div>
+            <div className="arabic-font text-xl text-primary" dir="rtl" data-testid="mictest-fb-ar">
+              {liveAr || "—"}
+            </div>
+          </div>
+          <div className="bg-[#05050f] border border-border rounded-lg p-4">
+            <div className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1">
+              Latest English (Firebase)
+            </div>
+            <div className="text-xl text-foreground" data-testid="mictest-fb-en">
+              {liveEn || "—"}
+            </div>
+          </div>
+          <div className="bg-[#05050f] border border-border rounded-lg p-4">
+            <div className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1">
+              Status / Lang
+            </div>
+            <div className="text-sm text-foreground">
+              <div data-testid="mictest-fb-status">{liveStatus || "idle"}</div>
+              <div className="text-muted-foreground text-xs">{liveLang || "—"}</div>
+            </div>
+          </div>
+          <div className="bg-[#05050f] border border-border rounded-lg p-4">
+            <div className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1">
+              Last updated
+            </div>
+            <div className="text-sm text-foreground" data-testid="mictest-fb-updated">
+              {fmtTime(liveUpdated)}
+            </div>
+          </div>
+        </div>
+
+        {/* Attempt history */}
+        <div className="space-y-2">
+          <div className="text-xs uppercase tracking-wider text-muted-foreground">
+            Attempt history
+          </div>
+          {attempts.length === 0 ? (
+            <div className="text-sm text-muted-foreground italic py-4 text-center bg-[#05050f] rounded-lg border border-border">
+              No attempts yet. Click a button above to start.
+            </div>
+          ) : (
+            <ul className="space-y-2 max-h-80 overflow-y-auto pr-1">
+              {attempts.map((a) => (
+                <li
+                  key={`${a.n}-${a.at}`}
+                  className="bg-[#05050f] border border-border rounded-lg p-3 flex items-center gap-3 text-sm"
+                  data-testid={`mictest-attempt-${a.n}`}
+                >
+                  <span className="text-muted-foreground font-mono w-8 text-right">
+                    #{a.n}
+                  </span>
+                  <span
+                    className={`px-2 py-0.5 rounded text-xs font-medium ${
+                      a.lang === "ar-SA"
+                        ? "bg-primary/15 text-primary border border-primary/30"
+                        : "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
+                    }`}
+                  >
+                    {a.lang === "ar-SA" ? "Arabic ar-SA" : "English en-US"}
+                  </span>
+                  <span
+                    className={`flex-1 ${a.lang === "ar-SA" ? "arabic-font text-lg" : ""}`}
+                    dir={a.lang === "ar-SA" ? "rtl" : "ltr"}
+                  >
+                    {a.text || (
+                      <span className="text-muted-foreground italic">
+                        {a.errorMsg ?? "(no text yet)"}
+                      </span>
+                    )}
+                  </span>
+                  <span
+                    className={`text-xs uppercase tracking-wider px-2 py-0.5 rounded ${
+                      a.status === "success"
+                        ? "text-emerald-400"
+                        : a.status === "error"
+                          ? "text-rose-400"
+                          : a.status === "listening"
+                            ? "text-amber-400"
+                            : "text-muted-foreground"
+                    }`}
+                  >
+                    {a.status}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <p className="text-xs text-muted-foreground italic">
+          Use Chrome or Edge for best speech recognition support.
+        </p>
+      </div>
+    </section>
+  );
+};
+
 export const TabLiveDemo: React.FC = () => {
   const [letter, setLetter] = useState<string>("");
   const [status, setStatus] = useState<string>("idle");
@@ -355,6 +670,9 @@ export const TabLiveDemo: React.FC = () => {
           </div>
         </div>
       </section>
+
+      {/* Section B2 — Microphone Test */}
+      <MicTestSection />
 
       {/* Section C — Python (real hardware bridge reference) */}
       <section className="space-y-4">
