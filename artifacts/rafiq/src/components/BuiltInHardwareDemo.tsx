@@ -70,6 +70,28 @@ type EspState = "waiting" | "listening" | "correct" | "wrong" | "score";
 
 type VoiceMode = "en" | "ar" | "off";
 
+const MAX_ATTEMPTS_STORAGE_KEY = "rafiq:maxAttemptsPerLetter";
+const MIN_MAX_ATTEMPTS = 1;
+const MAX_MAX_ATTEMPTS = 5;
+const DEFAULT_MAX_ATTEMPTS = 2;
+
+function clampMaxAttempts(n: number): number {
+  if (!Number.isFinite(n)) return DEFAULT_MAX_ATTEMPTS;
+  return Math.min(MAX_MAX_ATTEMPTS, Math.max(MIN_MAX_ATTEMPTS, Math.round(n)));
+}
+
+function loadStoredMaxAttempts(): number {
+  if (typeof window === "undefined") return DEFAULT_MAX_ATTEMPTS;
+  try {
+    const raw = window.localStorage.getItem(MAX_ATTEMPTS_STORAGE_KEY);
+    if (raw === null) return DEFAULT_MAX_ATTEMPTS;
+    const parsed = Number.parseInt(raw, 10);
+    return clampMaxAttempts(parsed);
+  } catch {
+    return DEFAULT_MAX_ATTEMPTS;
+  }
+}
+
 function speakFeedback(type: "correct" | "wrong", language: VoiceMode = "en") {
   if (language === "off") return;
   if (typeof window === "undefined" || !("speechSynthesis" in window)) {
@@ -354,6 +376,30 @@ export const BuiltInHardwareDemo: React.FC = () => {
     voiceModeRef.current = voiceMode;
   }, [voiceMode]);
 
+  const [maxAttempts, setMaxAttempts] = useState<number>(() => loadStoredMaxAttempts());
+  const maxAttemptsRef = useRef<number>(maxAttempts);
+  useEffect(() => {
+    const previous = maxAttemptsRef.current;
+    maxAttemptsRef.current = maxAttempts;
+    if (typeof window !== "undefined") {
+      try {
+        window.localStorage.setItem(MAX_ATTEMPTS_STORAGE_KEY, String(maxAttempts));
+      } catch {
+        // ignore quota / privacy errors
+      }
+    }
+    // If a session is currently in flight, push the new cap to Firebase
+    // immediately so downstream consumers stay in sync without waiting for
+    // the next state transition.
+    if (
+      previous !== maxAttempts &&
+      stateRef.current !== "waiting" &&
+      stateRef.current !== "score"
+    ) {
+      update(ref(db, "/session/current"), { maxAttempts });
+    }
+  }, [maxAttempts]);
+
   const stateRef = useRef<EspState>("waiting");
   const lettersRef = useRef<LetterDef[]>([]);
   const indexRef = useRef(0);
@@ -407,6 +453,7 @@ export const BuiltInHardwareDemo: React.FC = () => {
       recognizedText: "",
       index: indexZeroBased + 1,
       total,
+      maxAttempts: maxAttemptsRef.current,
     });
   };
 
@@ -504,8 +551,8 @@ export const BuiltInHardwareDemo: React.FC = () => {
 
       if (advanceTimer.current) clearTimeout(advanceTimer.current);
       advanceTimer.current = setTimeout(() => {
-        if (nextAttempts < 2) {
-          // First wrong — give the child a second chance on the same letter
+        if (nextAttempts < maxAttemptsRef.current) {
+          // Still under the cap — give the child another try on the same letter
           processedIndexRef.current = -1;
           set(ref(db, "/session/current"), {
             letter: def.key,
@@ -519,11 +566,12 @@ export const BuiltInHardwareDemo: React.FC = () => {
             index: idx + 1,
             total: letters.length,
             attempt: nextAttempts + 1,
+            maxAttempts: maxAttemptsRef.current,
           });
           setLastFbPath("/session/current");
           setEspState("listening");
         } else {
-          // Final wrong — auto-skip the letter and move on
+          // Reached the retry cap — auto-skip the letter and move on
           set(ref(db, `/session/results/${idx}`), {
             letter: def.key,
             letterArabic: def.arabic,
@@ -653,10 +701,43 @@ export const BuiltInHardwareDemo: React.FC = () => {
           <h3 className="text-2xl font-serif text-primary gold-glow">
             Integrated Rafiq Demo — Replit AI Bridge
           </h3>
-          <div
-            className="inline-flex items-center gap-2 bg-[#05050f] border border-border rounded-lg px-3 py-1.5"
-            data-testid="voice-toggle"
-          >
+          <div className="flex items-center gap-2 flex-wrap">
+            <div
+              className="inline-flex items-center gap-2 bg-[#05050f] border border-border rounded-lg px-3 py-1.5"
+              data-testid="max-attempts-control"
+            >
+              <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                Retries
+              </span>
+              <button
+                onClick={() => setMaxAttempts((v) => clampMaxAttempts(v - 1))}
+                disabled={maxAttempts <= MIN_MAX_ATTEMPTS}
+                className="text-xs w-6 h-6 rounded font-mono text-primary hover:bg-primary/10 disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
+                aria-label="Decrease retry cap"
+                data-testid="button-max-attempts-dec"
+              >
+                −
+              </button>
+              <span
+                className="text-xs font-mono text-primary tabular-nums w-4 text-center"
+                data-testid="text-max-attempts-value"
+              >
+                {maxAttempts}
+              </span>
+              <button
+                onClick={() => setMaxAttempts((v) => clampMaxAttempts(v + 1))}
+                disabled={maxAttempts >= MAX_MAX_ATTEMPTS}
+                className="text-xs w-6 h-6 rounded font-mono text-primary hover:bg-primary/10 disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
+                aria-label="Increase retry cap"
+                data-testid="button-max-attempts-inc"
+              >
+                +
+              </button>
+            </div>
+            <div
+              className="inline-flex items-center gap-2 bg-[#05050f] border border-border rounded-lg px-3 py-1.5"
+              data-testid="voice-toggle"
+            >
             <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
               Voice
             </span>
@@ -683,6 +764,7 @@ export const BuiltInHardwareDemo: React.FC = () => {
                 {m === "en" ? "English" : m === "ar" ? "العربية" : "Off"}
               </button>
             ))}
+            </div>
           </div>
         </div>
 
