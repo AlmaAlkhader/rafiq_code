@@ -7,7 +7,6 @@ import { TabToy } from "./tabs/TabToy";
 import { TabCircuit } from "./tabs/TabCircuit";
 import { TabLiveDemo } from "./tabs/TabLiveDemo";
 import { TabParentApp } from "./tabs/TabParentApp";
-import { TabWhoAreWe } from "./tabs/TabWhoAreWe";
 
 const TABS = [
   { id: "problem", label: "The Problem", Component: TabProblem },
@@ -17,7 +16,6 @@ const TABS = [
   { id: "circuit", label: "The Circuit", Component: TabCircuit },
   { id: "demo", label: "Live Demo", Component: TabLiveDemo },
   { id: "parent", label: "Parent App", Component: TabParentApp },
-  { id: "team", label: "Who Are We", Component: TabWhoAreWe },
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
