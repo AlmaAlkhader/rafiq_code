@@ -1,7 +1,7 @@
 import React from "react";
 import { IframeEmbed } from "../components/IframeEmbed";
 
-const PARENT_DASHBOARD_URL = "https://parent-dashboard-almakhader.replit.app";
+const PARENT_DASHBOARD_URL = "https://rafiq-dashboard-psi.vercel.app/";
 
 export const TabParentApp: React.FC = () => {
   return (
