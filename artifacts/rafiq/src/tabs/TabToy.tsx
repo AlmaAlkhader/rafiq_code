@@ -31,7 +31,7 @@ export const TabToy: React.FC = () => {
           Rafiq — 3D model showing all internal components
         </h2>
         <IframeEmbed
-          src="https://arabic-letter-buddy.replit.app/rafiq-3d/"
+          src="https://arabic-letter-buddy.vercel.app/rafiq-3d/"
           className="h-[550px]"
           title="Rafiq 3D model"
         />

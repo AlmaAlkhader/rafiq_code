@@ -92,7 +92,7 @@ export const TabHowItWorks: React.FC = () => {
       <div className="space-y-4">
         <h2 className="text-3xl font-serif text-primary text-center">From daily call to parent dashboard</h2>
         <IframeEmbed 
-          src="https://arabic-letter-buddy.replit.app/rafiq-explainer/" 
+          src="https://arabic-letter-buddy.vercel.app/rafiq-explainer/" 
           className="h-[550px]"
         />
       </div>

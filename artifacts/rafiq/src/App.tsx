@@ -36,7 +36,7 @@ function OpeningScreen({ onEnter }: { onEnter: () => void }) {
       className="fixed inset-0 z-50 bg-[#0a0a1a]"
     >
       <iframe
-        src="https://arabic-letter-buddy.replit.app"
+        src="https://arabic-letter-buddy.vercel.app"
         className="absolute inset-0 w-full h-full border-0"
         style={{ zIndex: 1, pointerEvents: "none" }}
         sandbox="allow-scripts allow-same-origin allow-forms"
